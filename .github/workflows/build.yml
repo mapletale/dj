@@ -213,6 +213,7 @@ jobs:
           grep '^bash -c "$(wget' README.md > /tmp/command.sh
           cat /tmp/command.sh
           chmod 644 /tmp/command.sh
-          su - listener -c 'bash /tmp/command.sh'
+          su - listener -c "bash '$PWD/packaging/broken-tools.sh'"
+          su - listener -c '. ~/.broken; ! cc --version; bash /tmp/command.sh'
           dpkg -s dornix-jukebox | grep -E '^(Status|Version)'
       - run: bash packaging/linux-smoke.sh
