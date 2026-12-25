@@ -5,6 +5,18 @@
 ![Полка с пластинками](docs/shelf.jpg)
 ![Пластинка играет](docs/playing.jpg)
 
+## Установить
+
+Debian 12 и 13, Ubuntu 24.04 и 26.04, одна команда в терминале. Она сама выберет пакет для вашей системы:
+
+```sh
+sudo apt update; . /etc/os-release; wget -O /tmp/dornix-jukebox.deb "https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-$ID$VERSION_ID.deb" && sudo apt install -y /tmp/dornix-jukebox.deb
+```
+
+Запуск: «Dornix Jukebox» в меню программ или `dornix-jukebox` в терминале. Выход: `Ctrl+Q`. Удаление: `sudo apt remove dornix-jukebox`.
+
+Программы для Windows и macOS лежат на странице [Releases](https://github.com/mapletale/dj/releases/latest).
+
 ## Собрать и запустить
 
 ### Linux
@@ -53,16 +65,9 @@ cmake --build --preset release
 
 Пакет для Debian и Ubuntu: `cd build/release && cpack`, затем `sudo apt install ./dornix-jukebox_*.deb`. Пакет подходит только к тому выпуску системы, на котором собран, потому что в каждом своя версия FFmpeg. Выпуск указан в имени файла.
 
-| Система | Готовый пакет в Artifacts |
-| --- | --- |
-| Debian 12 | `Dornix-Jukebox-debian12` |
-| Debian 13 | `Dornix-Jukebox-debian13` |
-| Ubuntu 24.04 | `Dornix-Jukebox-ubuntu24.04` |
-| Ubuntu 26.04 | `Dornix-Jukebox-ubuntu26.04` |
+Готовый пакет для каждого из четырёх выпусков при автосборке ставится на чистую систему, запускается и играет пластинку. Mint 22 основан на Ubuntu 24.04, и ему должен подойти её пакет, но на самом Mint это не проверялось. Для Debian 11 и старше пакета нет.
 
-Каждый из них при сборке ставится на чистую систему, запускается и играет пластинку. Mint 22 основан на Ubuntu 24.04, и ему должен подойти её пакет, но на самом Mint это не проверялось. Для Debian 11 и старше пакета нет.
-
-Готовые сборки для Linux, Windows и macOS лежат на GitHub: вкладка Actions, последний запуск «Сборка», раздел Artifacts. У программы нет платной подписи издателя, поэтому при первом запуске Windows покажет синее окно («Подробнее», «Выполнить в любом случае»), а macOS попросит разрешение в «Системных настройках», раздел «Конфиденциальность и безопасность».
+Новый выпуск: поменяйте версию в `CMakeLists.txt` и отправьте метку, например `git tag v2.0.1 && git push origin v2.0.1`. Сборка сама проверит пакеты и положит их в Releases. У программы нет платной подписи издателя, поэтому при первом запуске Windows покажет синее окно («Подробнее», «Выполнить в любом случае»), а macOS попросит разрешение в «Системных настройках», раздел «Конфиденциальность и безопасность».
 
 ## Управление
 
