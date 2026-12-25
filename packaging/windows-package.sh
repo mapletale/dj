@@ -6,6 +6,7 @@ build=$1 out=$2
 rm -rf "$out"
 mkdir -p "$out"
 cp "$build/dornix-jukebox.exe" THIRD-PARTY.txt "$out/"
+cp LICENSE "$out/LICENSE.txt"
 cp assets/fonts/LICENSES.txt "$out/fonts-licenses.txt"
 strip "$out/dornix-jukebox.exe"
 windeployqt6 --no-translations --no-compiler-runtime "$out/dornix-jukebox.exe"
@@ -24,4 +25,10 @@ while :; do
   done
   [ $added = 1 ] || break
 done
+# Which libraries these are, and from which source packages they were built.
+{ echo "Libraries from MSYS2. Sources: https://packages.msys2.org and https://repo.msys2.org/mingw/sources/"; echo
+  for f in "$out"/*.dll; do
+    [ ! -e "$MINGW_PREFIX/bin/${f##*/}" ] || echo "$MINGW_PREFIX/bin/${f##*/}"
+  done | xargs pacman -Qqo | sort -u | xargs pacman -Q
+} > "$out/LIBRARIES.txt"
 du -sh "$out"

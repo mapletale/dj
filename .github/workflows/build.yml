@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Опубликовать выпуск с версией из CMakeLists.txt
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -30,7 +35,8 @@ jobs:
       - run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git g++ cmake ninja-build pkg-config dpkg-dev file \
-            qt6-base-dev libqt6opengl6-dev qt6-image-formats-plugins libmpv-dev libavformat-dev libavcodec-dev
+            qt6-base-dev libqt6opengl6-dev qt6-image-formats-plugins qt6-wayland libmpv-dev libavformat-dev libavcodec-dev \
+            patchelf squashfs-tools wget
         env:
           DEBIAN_FRONTEND: noninteractive
       - uses: actions/checkout@v4
@@ -46,6 +52,14 @@ jobs:
         with:
           name: Dornix-Jukebox-${{ env.NAME }}
           path: build/release/*.deb
+      # One file for all the other systems, made on the oldest one.
+      - if: matrix.system == 'debian:12'
+        run: bash packaging/linux-appimage.sh build/release dornix-jukebox-linux-x86_64.AppImage
+      - if: matrix.system == 'debian:12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dornix-Jukebox-AppImage
+          path: '*.AppImage'
       - uses: actions/upload-artifact@v4
         if: always() && env.NAME
         with:
@@ -76,6 +90,28 @@ jobs:
           path: package
       - run: bash packaging/linux-smoke.sh package/*.deb
 
+  linux-appimage:
+    name: AppImage (${{ matrix.system }})
+    needs: linux
+    if: always()
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ matrix.system }}
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:12', 'debian:13', 'ubuntu:26.04', 'fedora:43', 'archlinux:latest', 'opensuse/tumbleweed:latest']
+    steps:
+      - run: '! command -v zypper || zypper --non-interactive install tar gzip'
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dornix-Jukebox-AppImage
+          path: package
+      - run: bash packaging/linux-smoke.sh package/*.AppImage
+
   windows:
     name: Windows
     runs-on: windows-2022
@@ -89,7 +125,6 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: zip
           pacboy: gcc:p cmake:p ninja:p pkgconf:p qt6-base:p qt6-imageformats:p qt6-tools:p mpv:p ffmpeg:p ntldd:p
       - run: cmake --preset release && cmake --build --preset release
       - run: |
@@ -104,10 +139,20 @@ jobs:
       - name: Запустить готовую программу
         shell: pwsh
         run: packaging/windows-smoke.ps1 dist/Dornix-Jukebox/dornix-jukebox.exe
+      - name: Собрать установщик
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'DornixJukebox VERSION ([\d.]+)').Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$version" "/DSource=$pwd\dist\Dornix-Jukebox" "/O$pwd\dist" packaging\windows-installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Item dist\*.exe | Format-Table Name, Length
+      - name: Установить, запустить, обновить, удалить
+        shell: pwsh
+        run: packaging/windows-install-smoke.ps1 dist/dornix-jukebox-windows.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Dornix-Jukebox-Windows
-          path: dist
+          path: dist/*.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -134,7 +179,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Dornix-Jukebox-macOS-AppleSilicon
-          path: dist/*.zip
+          path: dist/*.dmg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -142,35 +187,49 @@ jobs:
           path: pictures
           if-no-files-found: ignore
 
-  # A tag such as v2.0.0 puts the packages on the Releases page, where they need no sign-in.
-  # The names carry no version, so the command in the README stays the same.
+  # A release puts the packages on the Releases page, where they need no sign-in. It starts with a tag
+  # such as v2.0.0, or with the button on the Actions page, and then the tag is made here.
+  # The names carry no version, so the links on the download page stay the same.
   release:
     name: Выпуск
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux-install, windows]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    needs: [linux-install, linux-appimage, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: Dornix-Jukebox-*
           path: built
-      - run: |
+      - id: publish
+        run: |
+          version=$(sed -n 's/^project(DornixJukebox VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tag=v$version
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but CMakeLists.txt says $version"; exit 1
+          fi
           mkdir out
           for system in debian12 debian13 ubuntu24.04 ubuntu26.04; do
             cp built/Dornix-Jukebox-$system/*.deb out/dornix-jukebox-$system.deb
           done
-          (cd built/Dornix-Jukebox-Windows && zip -qr ../../out/dornix-jukebox-windows.zip .)
+          cp built/Dornix-Jukebox-Windows/*.exe built/Dornix-Jukebox-AppImage/*.AppImage out/
           ls -l out
-          gh release view "$GITHUB_REF_NAME" > /dev/null || gh release create "$GITHUB_REF_NAME" \
-            --verify-tag --title "Dornix Jukebox ${GITHUB_REF_NAME#v}" \
-            --notes "Как установить, написано в [README](https://github.com/$GITHUB_REPOSITORY#readme)."
-          gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          if [ "$GITHUB_REF_TYPE" = tag ] && gh release view "$tag" > /dev/null; then
+            gh release upload "$tag" out/* --clobber
+          else
+            # Refuses when this version is out already: a new release needs a new version.
+            gh release create "$tag" out/* --target "$GITHUB_SHA" --title "Dornix Jukebox $version" \
+              --notes "Как установить, написано в [README](https://github.com/$GITHUB_REPOSITORY#readme)."
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   # Machines with macOS can take hours to come, the others do not wait for them.
   release-macos:
@@ -188,9 +247,7 @@ jobs:
         with:
           name: Dornix-Jukebox-macOS-AppleSilicon
           path: built
-      - run: |
-          mv built/*.zip dornix-jukebox-macos-arm64.zip
-          gh release upload "$GITHUB_REF_NAME" dornix-jukebox-macos-arm64.zip
+      - run: gh release upload '${{ needs.release.outputs.tag }}' built/dornix-jukebox-macos-arm64.dmg --clobber
 
   # Now the command from the README finds the ready packages.
   command:

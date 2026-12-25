@@ -6,10 +6,19 @@ app="$out/Dornix Jukebox.app"
 rm -rf "$out"
 mkdir -p "$out"
 cp -R "$build/Dornix Jukebox.app" "$out/"
-cp THIRD-PARTY.txt "$app/Contents/Resources/"
+cp LICENSE THIRD-PARTY.txt "$app/Contents/Resources/"
 cp assets/fonts/LICENSES.txt "$app/Contents/Resources/fonts-licenses.txt"
 prefix=$(brew --prefix)
 PATH="$prefix/bin:$(brew --prefix qt)/bin:$PATH" macdeployqt "$app" -libpath="$prefix/lib" -verbose=1 2>&1 | grep -v "Cannot resolve rpath" | tail -20 || true
+# Which libraries these are.
+{ echo "Libraries from Homebrew. Sources: https://formulae.brew.sh"; echo; brew list --versions --formula; } > "$app/Contents/Resources/LIBRARIES.txt"
+
+# The program needs the newest system that any of its libraries needs. A Mac with an older one says
+# so then, instead of a crash.
+oldest=$(find "$app" -type f \( -name '*.dylib' -o -perm -111 \) -exec otool -l {} + |
+  awk '$1 == "minos" { print $2 }' | sort -t. -k1,1n -k2,2n | tail -1)
+echo "Needs macOS $oldest"
+/usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $oldest" "$app/Contents/Info.plist"
 codesign --force --deep --sign - "$app"
 
 # Nothing may point outside the application any more.
@@ -31,5 +40,21 @@ if [ -n "${JUKEBOX_PICTURES:-}" ]; then mkdir -p "$JUKEBOX_PICTURES"; screencapt
 kill $pid
 wait $pid || true
 
-ditto -c -k --keepParent "$app" "$out/Dornix-Jukebox-macOS-$(uname -m).zip"
+# A disk image with the usual picture: the program beside the folder where it belongs.
+mkdir "$out/image"
+mv "$app" "$out/image/"
+ln -s /Applications "$out/image/Applications"
+image="$out/dornix-jukebox-macos-$(uname -m).dmg"
+for try in 1 2 3 4 5; do   # the system sometimes keeps the new disk busy
+  hdiutil create -volname "Dornix Jukebox" -srcfolder "$out/image" -fs HFS+ -format UDZO -ov "$image" && break
+  [ $try != 5 ] || exit 1
+  sleep 5
+done
+
+# What a person gets out of it must still carry a whole signature: a broken one cannot be allowed at all.
+place=$(mktemp -d)
+hdiutil attach -nobrowse -readonly -mountpoint "$place" "$image"
+codesign --verify --deep --strict "$place/Dornix Jukebox.app"
+hdiutil detach "$place"
+rm -rf "$out/image"
 ls -lh "$out"
