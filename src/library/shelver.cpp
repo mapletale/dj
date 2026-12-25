@@ -55,7 +55,7 @@ QString id(std::initializer_list<QString> parts)
 const QCollator &collator()
 {
     static const QCollator c = [] {
-        QCollator x(QLocale(QLocale::Russian));
+        QCollator x{QLocale(QLocale::Russian)};
         x.setNumericMode(true);
         x.setCaseSensitivity(Qt::CaseInsensitive);
         return x;

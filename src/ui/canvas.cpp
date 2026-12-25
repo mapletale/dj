@@ -1,5 +1,6 @@
 #include "canvas.h"
 
+#include <QRegularExpression>
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <array>
@@ -343,6 +344,7 @@ QString elided(const QString &s, Face face, double size, double width, double sp
 
 QStringList wrapped(const QString &s, Face face, double size, double width, int maxLines, bool balance, bool anywhere)
 {
+    static const QRegularExpression kBreaks(QStringLiteral("[ \\t\\r\\n]+")); // not at a no-break space
     QStringList pieces;
     if (anywhere) {
         for (qsizetype i = 0; i < s.size(); ++i) {
@@ -351,7 +353,7 @@ QStringList wrapped(const QString &s, Face face, double size, double width, int 
             i += pair;
         }
     } else {
-        for (const QString &w : s.simplified().split(u' ')) {
+        for (const QString &w : s.split(kBreaks, Qt::SkipEmptyParts)) {
             // A word longer than the line has to be broken somewhere.
             QString rest = w;
             while (textWidth(rest, face, size) > width && rest.size() > 1) {
