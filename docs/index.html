@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<!-- The download page: https://mapletale.github.io/dj/ . Every text is here twice, the script shows one language. -->
+<html lang="ru" data-os="windows">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dornix Jukebox</title>
+<meta name="description" content="Музыкальный автомат пятидесятых для вашей собственной музыки. A fifties jukebox for the music you own.">
+<meta property="og:title" content="Dornix Jukebox">
+<meta property="og:description" content="Музыкальный автомат пятидесятых для вашей собственной музыки. A fifties jukebox for the music you own.">
+<meta property="og:image" content="https://mapletale.github.io/dj/shelf.jpg">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Script;src:url(fonts/Yellowtail.ttf);font-display:swap}
+@font-face{font-family:Headline;src:url(fonts/Headline.ttf);font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--wood:#2a1009;--deep:#1a0905;--cream:#f4e7c6;--ink:#2b130c;--red:#b5201c;--amber:#ffc765;--mint:#5fe0a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--cream);font:17px/1.55 system-ui,sans-serif;overflow-x:clip}
+html[lang=ru] [lang=en],html[lang=en] [lang=ru]{display:none}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1120px;margin:auto}
+h1,h2,h3,.big,.pick button{font-family:Headline,Impact,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,60px);margin:0 0 12px}
+h2{font-size:clamp(28px,3.4vw,40px);margin:0 0 20px}
+h3{font-size:25px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:64ch}
+a{color:var(--amber)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font:44px/1 Script,cursive}
+.tongue{background:none;border:0;color:var(--cream);font:inherit;text-decoration:underline;min-height:44px;cursor:pointer}
+.hero{background:radial-gradient(90% 90% at 70% 0,#6b2a15,var(--wood) 75%)}
+.hero .in{display:grid;gap:clamp(24px,4vw,48px)}
+.hero header{margin:0}
+@media(min-width:900px){.hero .in{grid-template-columns:5fr 7fr;align-items:center}.hero header{grid-column:1/-1}}
+img{display:block;width:100%;height:auto;border-radius:14px}
+.hero img{box-shadow:0 18px 50px #0009}
+.pick{display:flex;margin:24px 0 18px;border-bottom:3px solid var(--amber)}
+.pick button{flex:1;min-height:48px;border:0;border-radius:10px 10px 0 0;background:none;color:var(--cream);font-size:22px;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--amber);color:var(--ink)}
+.os{display:none}
+[data-os=windows] .windows,[data-os=linux] .linux,[data-os=mac] .mac{display:block}
+.big{display:inline-block;padding:15px 32px 17px;border-radius:14px;border:3px solid #f7efe0;background:linear-gradient(#ffe2a0,#f3ab3c);color:var(--ink);font-size:30px;text-decoration:none;box-shadow:0 0 0 2px #5b2a12,0 6px 18px #0008}
+.big:hover{background:linear-gradient(#ffecbf,#ffbb4e)}
+.need{margin:12px 0 0;font-size:16px;opacity:.88}
+.cards{background:var(--deep)}
+.card{background:var(--cream);color:var(--ink);border-block:9px solid var(--red);border-radius:4px;padding:22px clamp(16px,3vw,32px)}
+.card a{color:#8e1512}
+.card ol{margin:0;padding-left:1.3em;max-width:68ch}
+.card li{margin-bottom:8px}
+.debs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0 20px}
+.debs a{display:grid;place-items:center;min-height:50px;border:2px solid var(--red);border-radius:8px;font:700 22px Headline,Impact,sans-serif;text-decoration:none}
+.debs a:hover{background:#fff6de}
+.play .in{display:grid;gap:clamp(24px,4vw,48px)}
+@media(min-width:900px){.play .in{grid-template-columns:7fr 5fr;align-items:center}}
+.play ul{list-style:none;padding:0;margin:0}
+.play li{margin-bottom:18px}
+footer{background:var(--deep);font-size:16px}
+</style>
+</head>
+<body>
+
+<section class="band hero"><div class="in">
+  <header><span class="logo">Dornix</span>
+    <button class="tongue" id="tongue"><span lang="ru">English</span><span lang="en">По-русски</span></button></header>
+  <div>
+    <h1><span lang="ru">Музыкальный автомат для вашей музыки</span><span lang="en">A jukebox for the music you own</span></h1>
+    <p lang="ru">Листайте пластинки, щёлкните по одной, и она заиграет. Как в кафе пятидесятых, только на весь ваш экран. Бесплатно.</p>
+    <p lang="en">Flip through the records, click one, and it plays. Like a fifties diner, across your whole screen. Free.</p>
+    <div class="pick" id="pick">
+      <button data-os="windows" aria-pressed="true">Windows</button>
+      <button data-os="linux" aria-pressed="false">Linux</button>
+      <button data-os="mac" aria-pressed="false">Mac</button>
+    </div>
+    <div class="os windows">
+      <a class="big" href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-windows.exe"><span lang="ru">Скачать для Windows</span><span lang="en">Download for Windows</span></a>
+      <p class="need"><span lang="ru">Windows 10 или 11, 64 бита</span><span lang="en">Windows 10 or 11, 64-bit</span></p>
+    </div>
+    <div class="os linux">
+      <a class="big" href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-linux-x86_64.AppImage"><span lang="ru">Скачать для Linux</span><span lang="en">Download for Linux</span></a>
+      <p class="need"><span lang="ru">Один файл для любой свежей системы. Для Debian и Ubuntu ниже есть пакеты поменьше.</span><span lang="en">One file for any recent system. Smaller packages for Debian and Ubuntu are below.</span></p>
+    </div>
+    <div class="os mac">
+      <a class="big" href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-macos-arm64.dmg"><span lang="ru">Скачать для Mac</span><span lang="en">Download for Mac</span></a>
+      <p class="need"><span lang="ru">Процессор Apple (M1 и новее), macOS 15 или новее</span><span lang="en">Apple silicon (M1 or later), macOS 15 or later</span></p>
+    </div>
+  </div>
+  <img src="shelf.jpg" width="1280" height="720" alt="Полка с пластинками в музыкальном автомате. Records on the shelf of the jukebox.">
+</div></section>
+
+<section class="band cards"><div class="in">
+  <h2><span lang="ru">Как установить</span><span lang="en">How to install</span></h2>
+  <div class="card os windows">
+    <ol lang="ru">
+      <li>Откройте скачанный файл.</li>
+      <li>Если Windows покажет синее окно, нажмите «Подробнее», затем «Выполнить в любом случае». Оно появляется, потому что у программы нет платной подписи издателя.</li>
+      <li>Нажмите «Установить». Пароль администратора не нужен.</li>
+      <li>Дальше автомат открывается ярлыком на рабочем столе или в меню «Пуск».</li>
+    </ol>
+    <ol lang="en">
+      <li>Open the file you downloaded.</li>
+      <li>If Windows shows a blue window, click “More info”, then “Run anyway”. It appears because the program has no paid publisher signature.</li>
+      <li>Click “Install”. No administrator password is needed.</li>
+      <li>From then on, open the jukebox from the desktop or the Start menu.</li>
+    </ol>
+  </div>
+  <div class="card os linux">
+    <h3><span lang="ru">Debian и Ubuntu</span><span lang="en">Debian and Ubuntu</span></h3>
+    <p lang="ru">Скачайте пакет для своей системы и откройте его: установкой займётся её магазин программ.</p>
+    <p lang="en">Download the package for your system and open it: the software centre does the rest.</p>
+    <div class="debs">
+      <a href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-ubuntu26.04.deb">Ubuntu 26.04</a>
+      <a href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-ubuntu24.04.deb">Ubuntu 24.04</a>
+      <a href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-debian13.deb">Debian 13</a>
+      <a href="https://github.com/mapletale/dj/releases/latest/download/dornix-jukebox-debian12.deb">Debian 12</a>
+    </div>
+    <h3><span lang="ru">Другие системы: один файл AppImage</span><span lang="en">Other systems: one AppImage file</span></h3>
+    <ol lang="ru">
+      <li>Щёлкните по скачанному файлу правой кнопкой и откройте «Свойства».</li>
+      <li>Разрешите выполнять его как программу.</li>
+      <li>Откройте файл двойным щелчком. Устанавливать ничего не нужно.</li>
+    </ol>
+    <ol lang="en">
+      <li>Right-click the file you downloaded and open “Properties”.</li>
+      <li>Allow it to run as a program.</li>
+      <li>Double-click the file. There is nothing to install.</li>
+    </ol>
+  </div>
+  <div class="card os mac">
+    <ol lang="ru">
+      <li>Откройте скачанный файл и перетащите Dornix Jukebox в папку «Программы».</li>
+      <li>Откройте программу. В первый раз Mac откажется, потому что у неё нет платной подписи Apple. Закройте это окно.</li>
+      <li>Откройте «Системные настройки», раздел «Конфиденциальность и безопасность», внизу нажмите «Всё равно открыть» и введите свой пароль. Кнопка видна около часа после попытки.</li>
+      <li>Дальше программа открывается обычным щелчком.</li>
+    </ol>
+    <ol lang="en">
+      <li>Open the file you downloaded and drag Dornix Jukebox to Applications.</li>
+      <li>Open the program. The first time, the Mac refuses, because it has no paid Apple signature. Close that window.</li>
+      <li>In System Settings, open Privacy &amp; Security, scroll down, click “Open Anyway” and enter your password. The button stays for about an hour after your attempt.</li>
+      <li>From then on it opens with an ordinary click.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band play"><div class="in">
+  <img src="playing.jpg" width="1280" height="720" loading="lazy" alt="Пластинка играет. A record is playing.">
+  <ul>
+    <li><h3><span lang="ru">Ваша папка с музыкой</span><span lang="en">Your own music folder</span></h3>
+      <span lang="ru">Щёлкните по замку справа внизу и выберите папку. Каждая папка с альбомом станет пластинкой.</span><span lang="en">Click the lock at the bottom right and choose a folder. Every album folder becomes a record.</span></li>
+    <li><h3><span lang="ru">MP3, FLAC и почти всё остальное</span><span lang="en">MP3, FLAC and nearly everything else</span></h3>
+      <span lang="ru">Форматы без потерь играют в своём родном качестве, песни альбома идут без пауз.</span><span lang="en">Lossless files play at their native quality, and albums play without gaps.</span></li>
+    <li><h3><span lang="ru">Выход: Ctrl+Q, на Mac ⌘Q</span><span lang="en">To leave: Ctrl+Q, on a Mac ⌘Q</span></h3>
+      <span lang="ru">Автомат занимает весь экран, и лишних кнопок на нём нет.</span><span lang="en">The jukebox fills the screen and has no other buttons to distract you.</span></li>
+    <li><h3><span lang="ru">Без интернета</span><span lang="en">No internet</span></h3>
+      <span lang="ru">Программа ничего никуда не отправляет.</span><span lang="en">The program sends nothing anywhere.</span></li>
+  </ul>
+</div></section>
+
+<footer class="band"><div class="in">
+  <span lang="ru">Свободная программа под лицензией GPL 3.0 или новее. <a href="https://github.com/mapletale/dj">Исходный код</a>, <a href="https://github.com/mapletale/dj/releases">все выпуски</a>, <a href="https://github.com/mapletale/dj/issues">сообщить об ошибке</a>.</span>
+  <span lang="en">Free software under the GPL 3.0 or later. <a href="https://github.com/mapletale/dj">Source code</a>, <a href="https://github.com/mapletale/dj/releases">all releases</a>, <a href="https://github.com/mapletale/dj/issues">report a problem</a>.</span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const buttons = [...document.querySelectorAll('#pick button')];
+  const choose = os => {
+    root.dataset.os = os;
+    for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.os === os);
+  };
+  for (const b of buttons) b.onclick = () => choose(b.dataset.os);
+  const agent = navigator.userAgent;
+  choose(/Mac|iPhone|iPad/.test(agent) ? 'mac' : /Linux|X11/.test(agent) ? 'linux' : 'windows');
+
+  // The same languages for which the jukebox itself speaks Russian.
+  root.lang = /^(ru|uk|be|kk|ky|uz|tg|hy|az)\b/i.test(navigator.language) ? 'ru' : 'en';
+  document.getElementById('tongue').onclick = () => { root.lang = root.lang === 'ru' ? 'en' : 'ru'; };
+}
+</script>
+</body>
+</html>
