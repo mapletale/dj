@@ -74,12 +74,6 @@ jobs:
         with:
           name: Dornix-Jukebox-${{ matrix.name }}
           path: package
-      - uses: actions/download-artifact@v4
-        with:
-          name: Dornix-Jukebox-ubuntu24.04
-          path: other
-      - name: Временно, ставится ли пакет от Ubuntu 24.04
-        run: apt-get update -qq; apt-get install -s ./other/*.deb 2>&1 | tail -12 || true
       - run: bash packaging/linux-smoke.sh package/*.deb
 
   windows:
