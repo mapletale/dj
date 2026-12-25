@@ -1,0 +1,34 @@
+name: Команда из README
+
+# Runs the command from the README, word for word, as an ordinary user of a clean system
+# who has broken tools of their own. Called after a release, it takes the package from there.
+on:
+  push:
+    branches: ['**']
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  command:
+    name: ${{ matrix.system }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:12', 'debian:13']
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update -qq && apt-get install -y -qq sudo wget ca-certificates > /dev/null
+          useradd -m listener && echo 'listener ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/test
+          grep '^bash -c "$(wget' README.md > /tmp/command.sh
+          cat /tmp/command.sh
+          chmod 644 /tmp/command.sh
+          su - listener -c "bash '$PWD/packaging/broken-tools.sh'"
+          su - listener -c '. ~/.broken; ! cc --version; bash /tmp/command.sh'
+          dpkg -s dornix-jukebox | grep -E '^(Status|Version)'
+      - run: bash packaging/linux-smoke.sh

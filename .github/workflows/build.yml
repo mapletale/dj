@@ -192,28 +192,8 @@ jobs:
           mv built/*.zip dornix-jukebox-macos-arm64.zip
           gh release upload "$GITHUB_REF_NAME" dornix-jukebox-macos-arm64.zip
 
-  # Runs the command from the README, word for word, as an ordinary user of a clean system.
-  # With a tag it waits for the release and takes the package from there.
+  # Now the command from the README finds the ready packages.
   command:
-    name: Команда из README (${{ matrix.system }})
+    name: Команда
     needs: release
-    if: ${{ !cancelled() && needs.release.result != 'failure' }}
-    runs-on: ubuntu-24.04
-    container: ${{ matrix.system }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        system: ['debian:12', 'debian:13']
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          apt-get update -qq && apt-get install -y -qq sudo wget ca-certificates > /dev/null
-          useradd -m listener && echo 'listener ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/test
-          grep '^bash -c "$(wget' README.md > /tmp/command.sh
-          cat /tmp/command.sh
-          chmod 644 /tmp/command.sh
-          su - listener -c "bash '$PWD/packaging/broken-tools.sh'"
-          su - listener -c '. ~/.broken; ! cc --version; bash /tmp/command.sh'
-          dpkg -s dornix-jukebox | grep -E '^(Status|Version)'
-      - run: bash packaging/linux-smoke.sh
+    uses: ./.github/workflows/install.yml
