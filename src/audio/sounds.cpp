@@ -94,6 +94,7 @@ struct Sounds::Private {
     std::condition_variable wake;
     std::vector<Voice> voices;
     Clock::time_point lastUse{}, retry{}; // retry: do not bother a missing device before
+    std::chrono::seconds pause{3};
     bool wanted = false, quit = false, open = false;
     std::atomic<bool> lost{false};
     ma_device device{};
@@ -157,8 +158,10 @@ struct Sounds::Private {
             }
             lock.lock();
             open = ok;
+            // Ever longer pauses: every failure costs PulseAudio's library a little memory.
+            pause = ok ? std::chrono::seconds(3) : std::min(pause * 2, std::chrono::seconds(300));
             if (!ok)
-                retry = Clock::now() + std::chrono::seconds(5);
+                retry = Clock::now() + pause;
             // A click that comes too late is worse than none.
             const auto late = Clock::now() - std::chrono::milliseconds(250);
             std::erase_if(voices, [&](const Voice &v) { return !ok || (v.at == 0 && v.asked < late); });

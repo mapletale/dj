@@ -981,6 +981,7 @@ void Machine::mousePress(const QPointF &p)
     m_touched = true;
     m_mouse = p;
     m_grip = Grip::None;
+    m_rack.letGo();
     const QPointF d = p - m_L.lock;
     const bool onLock = std::hypot(d.x(), d.y()) < m_L.lockR * 1.5;
     if (m_panel.isOpen()) {
@@ -1012,8 +1013,10 @@ void Machine::mousePress(const QPointF &p)
 void Machine::mouseMove(const QPointF &p, bool held)
 {
     m_mouse = p;
-    if (!held)
+    if (!held) {
         m_grip = Grip::None;
+        m_rack.letGo();
+    }
     if (m_grip == Grip::Shelf)
         m_rack.drag(toStage(p), now());
     else if (m_grip == Grip::Dial && m_mode == Mode::Browse && !m_rack.albums().isEmpty())

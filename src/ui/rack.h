@@ -53,7 +53,7 @@ public:
     void press(const QPointF &p, double now);
     void drag(const QPointF &p, double now);
     void release(const QPointF &p, double now);
-    void letGo() { m_held = false; }
+    void letGo(); // the hand is gone, nobody said how
 
     bool painting() const { return m_busy > 0 || !m_queue.isEmpty(); }
     const Art &artOf(const Album &a, bool wanted = false);

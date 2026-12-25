@@ -4,6 +4,7 @@
 #include <QPaintEngine>
 #include <QSemaphore>
 #include <cmath>
+#include <utility>
 
 namespace {
 constexpr int kSide = 7;  // records visible on each side
@@ -322,6 +323,12 @@ void Rack::release(const QPointF &p, double now)
         go(m_target - (now - m_lastT < 80 ? m_speed * 260 / (m_size * 0.42) : 0));
     else if (m_pressed >= 0 && m_pressed < m_albums.size())
         emit picked(m_pressed);
+}
+
+void Rack::letGo()
+{
+    if (std::exchange(m_held, false))
+        settle();
 }
 
 // A finished sleeve for the album, or a promise of one. Nearest records are served first.
