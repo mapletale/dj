@@ -3,6 +3,18 @@
 # Takes the ready package when there is one for this system, otherwise builds it here.
 set -euo pipefail
 
+# Only the tools of the system take part. A compiler or a Python of the user's own, found first in
+# PATH, or variables left for another project would spoil the build.
+for name in $(compgen -e); do
+  case $name in
+    HOME | USER | LOGNAME | TERM | LANG | LC_* | LANGUAGE | DISPLAY | WAYLAND_DISPLAY | XAUTHORITY | \
+    XDG_RUNTIME_DIR | SUDO_ASKPASS | DEBIAN_FRONTEND | *_proxy | *_PROXY) ;;
+    *) unset "$name" 2> /dev/null || true ;;
+  esac
+done
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+hash -r
+
 home=https://github.com/mapletale/dj
 . /etc/os-release
 system=${ID:-unknown}${VERSION_ID:-}
@@ -44,7 +56,18 @@ else
   wget -nv -O "$work/source.tar.gz" "$home/archive/HEAD.tar.gz"
   tar -xzf "$work/source.tar.gz" -C "$work/source" --strip-components=1
   cd "$work/source"
-  cmake --preset release -DCMAKE_SKIP_INSTALL_ALL_DEPENDENCY=ON
+  # The same for libraries: what the user has put into /usr/local is not for this package.
+  libraries=/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)
+  export PKG_CONFIG_LIBDIR=$libraries/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig
+  mkdir "$work/headers"   # the compiler would look into /usr/local/include first
+  for name in libavformat libavcodec libavutil mpv; do
+    for place in "/usr/include/${libraries##*/}" /usr/include; do
+      [ ! -d "$place/$name" ] || { ln -s "$place/$name" "$work/headers/$name"; break; }
+    done
+  done
+  cmake --preset release -DCMAKE_SKIP_INSTALL_ALL_DEPENDENCY=ON -DCMAKE_IGNORE_PREFIX_PATH=/usr/local \
+    -DCMAKE_C_COMPILER=/usr/bin/gcc -DCMAKE_CXX_COMPILER=/usr/bin/g++ \
+    -DCMAKE_CXX_FLAGS="-isystem $work/headers"
   cmake --build --preset release --target dornix-jukebox
   (cd build/release && cpack)
   mv build/release/dornix-jukebox_*.deb "$package"
