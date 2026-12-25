@@ -4,11 +4,13 @@
 // To look at the pictures, name a folder for them:
 //   JUKEBOX_PICTURES=/tmp/pictures ./machine-test
 // JUKEBOX_MUSIC=/path uses other music, JUKEBOX_SIZES="800x600 1920x1080@2" other sizes,
+// JUKEBOX_SEED=7 other random hands,
 // JUKEBOX_SIZES=all every shape of screen we could think of (this takes a few minutes).
 
 #include "../src/app.h"
 #include "../src/library/paths.h"
 #include "../src/library/wire.h"
+#include "../src/system/log.h"
 #include "../src/system/settings.h"
 #include "../src/ui/canvas.h"
 #include "../src/ui/machine.h"
@@ -511,10 +513,10 @@ private slots:
     {
         create(m_music);
         QVERIFY(until([&] { return m->rack().albums().size() >= 12; }, 30000));
-        // Everything at once, at every moment of every movement. Always the same sequence.
-        quint32 seed = 20251225;
+        // Everything at once, at every moment of every movement. The same sequence, unless JUKEBOX_SEED says otherwise.
+        quint32 seed = quint32(qEnvironmentVariable("JUKEBOX_SEED", u"20251225"_s).toUInt());
         const auto dice = [&](int n) { return int((seed = seed * 1664525u + 1013904223u) >> 16) % n; };
-        const int keys[] = {Qt::Key_Return, Qt::Key_Escape, Qt::Key_Space, Qt::Key_Left, Qt::Key_Right, Qt::Key_F2, Qt::Key_Up, Qt::Key_Down, Qt::Key_PageDown, Qt::Key_Home, Qt::Key_End, Qt::Key_MediaPlay, Qt::Key_MediaNext};
+        const int keys[] = {Qt::Key_Return, Qt::Key_Escape, Qt::Key_Space, Qt::Key_Left, Qt::Key_Right, Qt::Key_F2, Qt::Key_F5, Qt::Key_Up, Qt::Key_Down, Qt::Key_PageDown, Qt::Key_Home, Qt::Key_End, Qt::Key_MediaPlay, Qt::Key_MediaNext};
         const QList<Size> shapes{{800, 600}, {1024, 600}, {600, 900}};
         QElapsedTimer t;
         t.start();
@@ -748,24 +750,24 @@ private slots:
         QVERIFY(until([&] { return m->rack().albums().size() == 3; }, 3000));
     }
 
-    // The sound engine remembers no more than a thousand requests.
+    // The sound engine remembers no more than a thousand requests. The songs are too short to be
+    // seen one by one, so a silence shows in the journal, and the last song has to be reached.
     void moreThanThousandSongs()
     {
         QTemporaryDir root;
         const int songs = 1100;
         for (int i = 0; i < songs; ++i)
-            writeWav(u"%1/A - B/%2.wav"_s.arg(root.path()).arg(i, 5, 10, QChar('0')), 0.06, 300);
-        create(root.path(), false, {}, "speed=3\n");
+            writeWav(u"%1/A - B/%2.wav"_s.arg(root.path()).arg(i, 5, 10, QChar('0')), i == songs - 1 ? 30 : 0.06, 300);
+        const QString home = m_dir.filePath(u"thousand"_s);
+        QDir().mkpath(home);
+        openLog(home);
+        create(root.path(), false, home, "speed=3\n");
         QVERIFY(until([&] { return m->rack().albums().size() == 1 && m->rack().albums()[0].tracks.size() == songs; }, 60000));
         press(Qt::Key_Return);
-        QVERIFY(until([&] { return playing(); }));
-        int track = 0;
-        while (playing()) {
-            const bool on = until([&] { return m->track() > track || !playing(); }, 4000);
-            QVERIFY2(on, qPrintable(u"silence after song %1"_s.arg(track + 1)));
-            track = qMax(track, m->track());
-        }
-        QVERIFY2(track > songs - 60, qPrintable(u"stopped at song %1"_s.arg(track + 1)));
+        QVERIFY(until([&] { return playing() && m->track() == songs - 1; }, 120000));
+        QFile journal(home + u"/jukebox.log"_s);
+        const QByteArray text = journal.open(QIODevice::ReadOnly) ? journal.readAll() : QByteArray(); // nothing to say, no journal
+        QVERIFY2(!text.contains("Too many events") && !text.contains("stands still"), text.constData());
     }
 
     // Large layers live in the graphics card. They must look exactly as if Qt had painted them.
