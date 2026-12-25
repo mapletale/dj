@@ -1,4 +1,5 @@
-Dornix Jukebox uses the following third-party work.
+Dornix Jukebox itself is under the GNU General Public License, version 3 or later: see LICENSE.
+It uses the following third-party work.
 
 Qt 6 (Core, Gui, Widgets, OpenGL, Network, DBus)
   License: GNU Lesser General Public License, version 3. Linked dynamically.
@@ -15,7 +16,8 @@ FFmpeg (libavformat, libavcodec, libavutil)
   https://ffmpeg.org
 
   The packages for Windows and macOS carry the libraries from MSYS2 and Homebrew, which are built
-  with GPL parts. Such a package as a whole is distributed under the GPL.
+  with GPL parts, and the AppImage carries those from Debian. Such a package as a whole is distributed
+  under the GPL. LIBRARIES.txt inside it names the libraries, their versions and where the sources are.
 
 miniaudio 0.11.22, by David Reid
   License: public domain (Unlicense) or MIT No Attribution. Source: third_party/miniaudio.h
