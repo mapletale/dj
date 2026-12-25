@@ -141,3 +141,74 @@ jobs:
           name: pictures-macos
           path: pictures
           if-no-files-found: ignore
+
+  # A tag such as v2.0.0 puts the packages on the Releases page, where they need no sign-in.
+  # The names carry no version, so the command in the README stays the same.
+  release:
+    name: Выпуск
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux-install, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Dornix-Jukebox-*
+          path: built
+      - run: |
+          mkdir out
+          for system in debian12 debian13 ubuntu24.04 ubuntu26.04; do
+            cp built/Dornix-Jukebox-$system/*.deb out/dornix-jukebox-$system.deb
+          done
+          (cd built/Dornix-Jukebox-Windows && zip -qr ../../out/dornix-jukebox-windows.zip .)
+          ls -l out
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Dornix Jukebox ${GITHUB_REF_NAME#v}" \
+            --notes "Как установить, написано в [README](https://github.com/$GITHUB_REPOSITORY#readme)."
+
+  # Machines with macOS can take hours to come, the others do not wait for them.
+  release-macos:
+    name: Выпуск для macOS
+    needs: [release, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dornix-Jukebox-macOS-AppleSilicon
+          path: built
+      - run: |
+          mv built/*.zip dornix-jukebox-macos-arm64.zip
+          gh release upload "$GITHUB_REF_NAME" dornix-jukebox-macos-arm64.zip
+
+  # Runs the command from the README, word for word, as an ordinary user of a clean system.
+  release-install:
+    name: Команда из README (${{ matrix.system }})
+    needs: release
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:12', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04']
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update -qq && apt-get install -y -qq sudo wget ca-certificates > /dev/null
+          useradd -m listener && echo 'listener ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/test
+          grep '^sudo apt update; ' README.md > /tmp/command.sh
+          cat /tmp/command.sh
+          chmod 644 /tmp/command.sh
+          su listener -c 'cd ~ && bash /tmp/command.sh'
+          dpkg -s dornix-jukebox | grep -E '^(Status|Version)'
+      - run: bash packaging/linux-smoke.sh /tmp/dornix-jukebox.deb
