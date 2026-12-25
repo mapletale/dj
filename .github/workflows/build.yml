@@ -16,29 +16,71 @@ env:
   JUKEBOX_PICTURES: ${{ github.workspace }}/pictures
 
 jobs:
+  # A Debian package fits only the release it was built on, so each gets its own.
   linux:
-    name: Linux
+    name: Linux (${{ matrix.system }})
     runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:12', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04']
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++ cmake ninja-build pkg-config dpkg-dev \
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git g++ cmake ninja-build pkg-config dpkg-dev file \
             qt6-base-dev libqt6opengl6-dev qt6-image-formats-plugins libmpv-dev libavformat-dev libavcodec-dev
+        env:
+          DEBIAN_FRONTEND: noninteractive
+      - uses: actions/checkout@v4
       - run: cmake --preset release && cmake --build --preset release
-      - run: ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
-      - run: cd build/release && cpack
+      - run: |
+          export JUKEBOX_PICTURES="$PWD/pictures"
+          ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
+      - run: |
+          cd build/release && cpack
+          dpkg-deb -f *.deb Version Depends
+          echo "NAME=$(echo '${{ matrix.system }}' | tr -d :)" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: Dornix-Jukebox-Linux
+          name: Dornix-Jukebox-${{ env.NAME }}
           path: build/release/*.deb
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.NAME
         with:
-          name: pictures-linux
+          name: pictures-${{ env.NAME }}
           path: pictures
           if-no-files-found: ignore
+
+  linux-install:
+    name: Установка (${{ matrix.name }})
+    needs: linux
+    if: always()
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: 'debian:12', name: debian12 }
+          - { system: 'debian:13', name: debian13 }
+          - { system: 'ubuntu:24.04', name: ubuntu24.04 }
+          - { system: 'ubuntu:26.04', name: ubuntu26.04 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dornix-Jukebox-${{ matrix.name }}
+          path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dornix-Jukebox-ubuntu24.04
+          path: other
+      - name: Временно, ставится ли пакет от Ubuntu 24.04
+        run: apt-get update -qq; apt-get install -s ./other/*.deb 2>&1 | tail -12 || true
+      - run: bash packaging/linux-smoke.sh package/*.deb
 
   windows:
     name: Windows
