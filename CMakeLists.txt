@@ -16,6 +16,20 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets OpenGL Network Test)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
+if(MINGW)
+  # MSYS2 describes some packages with paths that only its own shell understands. The compiler
+  # looks into the same folder anyway.
+  foreach(target PkgConfig::MPV PkgConfig::FFMPEG)
+    get_target_property(dirs ${target} INTERFACE_INCLUDE_DIRECTORIES)
+    set(real "")
+    foreach(dir IN LISTS dirs)
+      if(dir AND EXISTS "${dir}")
+        list(APPEND real "${dir}")
+      endif()
+    endforeach()
+    set_target_properties(${target} PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${real}")
+  endforeach()
+endif()
 find_package(Threads REQUIRED)
 
 # miniaudio is one large C file. It lives apart, so that our own warnings stay readable.
