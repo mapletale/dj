@@ -9,8 +9,8 @@
   <file alias="fonts/PoiretOne.ttf">fonts/PoiretOne.ttf</file>
   <file alias="fonts/SeymourOne.ttf">fonts/SeymourOne.ttf</file>
   <file alias="fonts/Text.ttf">fonts/Text.ttf</file>
-  <file alias="fonts/TextBlack.ttf">fonts/TextBlack.ttf</file>
-  <file alias="fonts/TextBold.ttf">fonts/TextBold.ttf</file>
+  <file alias="fonts/Headline.ttf">fonts/Headline.ttf</file>
+  <file alias="fonts/Label.ttf">fonts/Label.ttf</file>
   <file alias="fonts/Yellowtail.ttf">fonts/Yellowtail.ttf</file>
   <file alias="fonts/YesevaOne.ttf">fonts/YesevaOne.ttf</file>
  </qresource>
