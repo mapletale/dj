@@ -28,7 +28,7 @@ done
 # Which libraries these are, and from which source packages they were built.
 { echo "Libraries from MSYS2. Sources: https://packages.msys2.org and https://repo.msys2.org/mingw/sources/"; echo
   for f in "$out"/*.dll; do
-    [ ! -e "$MINGW_PREFIX/bin/${f##*/}" ] || pacman -Qqo "$MINGW_PREFIX/bin/${f##*/}"
-  done | sort -u | xargs pacman -Q
+    [ ! -e "$MINGW_PREFIX/bin/${f##*/}" ] || echo "$MINGW_PREFIX/bin/${f##*/}"
+  done | xargs pacman -Qqo | sort -u | xargs pacman -Q
 } > "$out/LIBRARIES.txt"
 du -sh "$out"
