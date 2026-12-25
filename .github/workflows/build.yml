@@ -68,16 +68,6 @@ jobs:
       - name: Запустить готовую программу
         shell: pwsh
         run: packaging/windows-smoke.ps1 dist/Dornix-Jukebox/dornix-jukebox.exe
-      - name: Предпросмотр
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'real-screen','native/playing-1920x1080','native/shelf-1920x1080','native/panel-1920x1080') {
-            $i = [System.Drawing.Image]::FromFile((Join-Path $env:JUKEBOX_PICTURES "$n.png"))
-            $b = New-Object System.Drawing.Bitmap $i, 960, ([int](960 * $i.Height / $i.Width))
-            $m = New-Object System.IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-            "PREVIEW $n " + [Convert]::ToBase64String($m.ToArray())
-          }
       - uses: actions/upload-artifact@v4
         with:
           name: Dornix-Jukebox-Windows
@@ -105,14 +95,6 @@ jobs:
         run: JUKEBOX_PICTURES="$JUKEBOX_PICTURES/native" JUKEBOX_SIZES="1920x1080 1080x1920" QT_QPA_PLATFORM=cocoa build/release/machine-test typefaces shelf records
       - name: Собрать программу целиком
         run: bash packaging/macos-package.sh build/release dist
-      - name: Предпросмотр
-        if: always()
-        run: |
-          for n in real-screen native/playing-1920x1080 native/shelf-1920x1080 native/panel-1920x1080; do
-            [ -e "pictures/$n.png" ] || continue
-            sips -Z 960 -s format jpeg -s formatOptions 70 "pictures/$n.png" --out p.jpg >/dev/null
-            echo "PREVIEW $n $(base64 -i p.jpg | tr -d '\n')"
-          done
       - uses: actions/upload-artifact@v4
         with:
           name: Dornix-Jukebox-macOS-AppleSilicon
