@@ -7,16 +7,26 @@
 // JUKEBOX_SIZES=all every shape of screen we could think of (this takes a few minutes).
 
 #include "../src/app.h"
+#include "../src/library/paths.h"
+#include "../src/library/wire.h"
 #include "../src/system/settings.h"
 #include "../src/ui/canvas.h"
 #include "../src/ui/machine.h"
+#include "../src/ui/plate.h"
 #include "../src/ui/words.h"
 
 #include <QApplication>
+#include <QCborArray>
 #include <QDir>
 #include <QFile>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QOffscreenSurface>
+#include <QOpenGLContext>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
+#include <QOpenGLPaintDevice>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QWheelEvent>
@@ -24,6 +34,7 @@
 #include <QtEndian>
 #include <clocale>
 #include <cmath>
+#include <cstdio>
 
 using namespace Qt::StringLiterals;
 
@@ -64,6 +75,59 @@ void writeWav(const QString &path, double seconds, double pitch)
     QVERIFY(f.open(QIODevice::WriteOnly));
     f.write("RIFF" + u32(36 + quint32(data.size())) + "WAVEfmt " + u32(16) + u16(1) + u16(1) + u32(rate) + u32(rate * 2) + u16(2) + u16(16) + "data" + u32(quint32(data.size())) + data);
 }
+
+// The process that reads folders, without the jukebox around it.
+class Librarian
+{
+public:
+    explicit Librarian(const QString &root, const QString &cache) : m_root(root), m_cache(cache)
+    {
+        m_process.setStandardErrorFile(QProcess::nullDevice());
+        m_process.start(QCoreApplication::applicationFilePath(), {u"--librarian"_s});
+    }
+    ~Librarian()
+    {
+        m_process.kill();
+        m_process.waitForFinished();
+    }
+
+    struct Shelf {
+        QList<Album> albums;
+        int opened = 0; // how many files had to be read
+        bool done = false;
+    };
+    // `failed` pretends that the reading of this file had to be broken off.
+    Shelf scan(const QString &failed = {}, bool anew = false)
+    {
+        const QCborArray bad = failed.isEmpty() ? QCborArray() : QCborArray{failed};
+        m_process.write(packMessage({{u"type"_s, u"scan"_s}, {u"root"_s, m_root}, {u"cache"_s, m_cache}, {u"bad"_s, bad}, {u"failed"_s, failed}, {u"anew"_s, anew}}));
+        Shelf shelf;
+        while (!shelf.done) {
+            while (m_buffer.size() < 4 || m_buffer.size() < 4 + qFromLittleEndian<quint32>(m_buffer.constData())) {
+                if (!m_process.waitForReadyRead(30000))
+                    return shelf;
+                m_buffer += m_process.readAllStandardOutput();
+            }
+            const auto n = qFromLittleEndian<quint32>(m_buffer.constData());
+            const QCborMap m = QCborValue::fromCbor(m_buffer.mid(4, n)).toMap();
+            m_buffer.remove(0, n + 4);
+            if (m[u"type"_s].toString() == u"probing")
+                shelf.opened += !m[u"path"_s].toString().isEmpty();
+            if (m[u"type"_s].toString() != u"albums")
+                continue;
+            shelf.albums.clear();
+            for (const auto &a : m[u"albums"_s].toArray())
+                shelf.albums.append(Album::fromCbor(a.toMap()));
+            shelf.done = m[u"done"_s].toBool();
+        }
+        return shelf;
+    }
+
+private:
+    QString m_root, m_cache;
+    QProcess m_process;
+    QByteArray m_buffer;
+};
 
 } // namespace
 
@@ -126,13 +190,13 @@ class MachineTest : public QObject
         QWheelEvent e(at, at, {}, QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         m->event(&e);
     }
-    void create(const QString &root, bool resume = false, const QString &home = {})
+    void create(const QString &root, bool resume = false, const QString &home = {}, const QByteArray &sound = {})
     {
         m.reset();
         const QString at = home.isEmpty() ? m_dir.filePath(u"home%1"_s.arg(++m_run)) : home;
         QDir().mkpath(at);
         if (QFile f(at + u"/mpv.conf"_s); f.open(QIODevice::WriteOnly))
-            f.write("ao=null\n");
+            f.write("ao=null\n" + sound);
         m = std::make_unique<Machine>(at, m_window.get());
         m->settings().root = root;
         m->settings().sounds = false;
@@ -513,6 +577,244 @@ private slots:
         live(1500);
         press(Qt::Key_Return);
         QVERIFY(until([&] { return playing(); }));
+    }
+
+    // A drive that sleeps looks like a broken file. The song must come back, but a file that
+    // really breaks the librarian must not be tried for ever.
+    void sleepyDrive()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath(u"m"_s), song = root + u"/A - B/1.wav"_s;
+        writeWav(song, 1, 300);
+        writeWav(root + u"/A - B/2.wav"_s, 1, 300);
+        Librarian l(root, dir.filePath(u"c"_s));
+        const auto songs = [&](const Librarian::Shelf &s) { return s.done && !s.albums.isEmpty() ? int(s.albums[0].tracks.size()) : -1; };
+        QCOMPARE(songs(l.scan(song)), 1);
+        QCOMPARE(songs(l.scan()), 2);
+        QCOMPARE(l.scan().opened, 0);
+        QFile(dir.filePath(u"c"_s)).remove();
+        for (int i = 0; i < 3; ++i)
+            QCOMPARE(songs(l.scan(song)), 1);
+        const auto given = l.scan();
+        QCOMPARE(songs(given), 1);
+        QCOMPARE(given.opened, 0);
+        QCOMPARE(songs(l.scan({}, true)), 2); // unless somebody asks
+    }
+
+    void driveNotMounted()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath(u"m"_s);
+        for (int i = 0; i < 5; ++i)
+            writeWav(u"%1/A%2 - B/1.wav"_s.arg(root).arg(i), 1, 300);
+        Librarian l(root, dir.filePath(u"c"_s));
+        QCOMPARE(l.scan().opened, 5);
+        QVERIFY(QDir().rename(root, dir.filePath(u"away"_s)));
+        QVERIFY(QDir().mkpath(root));
+        const auto none = l.scan();
+        QVERIFY(none.done && none.albums.isEmpty());
+        QVERIFY(QDir().rmdir(root));
+        QVERIFY(QDir().rename(dir.filePath(u"away"_s), root));
+        const auto back = l.scan();
+        QCOMPARE(back.albums.size(), 5);
+        QCOMPARE(back.opened, 0);
+    }
+
+    void namesWithDots()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath(u"m"_s);
+        for (const QString &name : {u"Metallica/...And Justice for All/1.wav"_s, u"Slipknot/.5 - The Gray Chapter/1.wav"_s, u"Plain/._1.wav"_s, u".git/1.wav"_s, u".Trash-1000/1.wav"_s})
+            writeWav(root + u'/' + name, 1, 300);
+        QCOMPARE(Librarian(root, dir.filePath(u"c"_s)).scan().albums.size(), 2);
+    }
+
+    // Four times as many files may take four times as long, not sixteen.
+    void hugeCollection()
+    {
+#ifndef Q_OS_LINUX
+        QSKIP("so many files take too long to create here");
+#endif
+        QTemporaryDir dir;
+        double ms[2];
+        for (const int k : {0, 1}) {
+            const QString root = dir.filePath(u"m%1"_s.arg(k));
+            QDir().mkpath(root);
+            for (int i = 0; i < (k ? 32000 : 8000); ++i)
+                if (QFile f(u"%1/%2.mp3"_s.arg(root).arg(i)); f.open(QIODevice::WriteOnly))
+                    f.write("x");
+            Librarian l(root, dir.filePath(u"c%1"_s.arg(k)));
+            QVERIFY(l.scan().done);
+            ms[k] = 1e9;
+            for (int i = 0; i < 3; ++i) {
+                QElapsedTimer t;
+                t.start();
+                QCOMPARE(l.scan().opened, 0);
+                ms[k] = qMin(ms[k], double(t.nsecsElapsed()) / 1e6);
+            }
+        }
+        qInfo() << "8000 files:" << ms[0] << "ms, 32000 files:" << ms[1] << "ms";
+        QVERIFY(ms[1] < ms[0] * 8);
+    }
+
+    void namesInOldEncoding()
+    {
+#ifndef Q_OS_LINUX
+        QSKIP("names are always Unicode here");
+#endif
+        QTemporaryDir root;
+        const QString made = root.filePath(u"new"_s);
+        writeWav(made + u"/1.wav"_s, 5, 300);
+        QImage(300, 300, QImage::Format_RGB32).save(made + u"/2.png"_s);
+        const QByteArray folder = root.path().toUtf8() + "/\xca\xe8\xed\xee - \xcd\xee\xf7\xfc"; // "Кино - Ночь" in cp1251
+        QCOMPARE(std::rename((made + u"/1.wav"_s).toUtf8().constData(), (made.toUtf8() + "/\xcf\xe5\xf1\xed\xff.wav").constData()), 0);
+        QCOMPARE(std::rename((made + u"/2.png"_s).toUtf8().constData(), (made.toUtf8() + "/\xce\xe1\xeb\xee\xe6\xea\xe0.png").constData()), 0);
+        QCOMPARE(std::rename(made.toUtf8().constData(), folder.constData()), 0);
+        create(root.path());
+        QVERIFY(until([&] { return m->rack().albums().size() == 1; }));
+        const Album a = m->rack().albums()[0];
+        QCOMPARE(a.artist, u"Кино"_s);
+        QCOMPARE(a.title, u"Ночь"_s);
+        QCOMPARE(a.tracks[0].title, u"Песня"_s);
+        QVERIFY(!a.image.isEmpty());
+        QVERIFY(until([&] { return QFile::exists(m_dir.filePath(u"home%1/covers/%2.jpg"_s.arg(m_run).arg(a.art))); }));
+        press(Qt::Key_Return);
+        QVERIFY(until([&] { return playing() && m->pos() > 0.3; }));
+        // The folder is removed by its bytes, Qt would not find it.
+        m.reset();
+        for (const char *name : {"/\xcf\xe5\xf1\xed\xff.wav", "/\xce\xe1\xeb\xee\xe6\xea\xe0.png", ""})
+            QCOMPARE(std::remove((folder + name).constData()), 0);
+    }
+
+    // The folder is read again just while the record goes back to the shelf.
+    void newsDuringReturn()
+    {
+        QTemporaryDir root;
+        for (int i = 0; i < 3; ++i)
+            writeWav(u"%1/A%2 - B/1.wav"_s.arg(root.path()).arg(i), 20, 300);
+        create(root.path());
+        QVERIFY(until([&] { return m->rack().albums().size() == 3; }));
+        QVERIFY(until([&] { return m->settled(); }));
+        press(Qt::Key_Return);
+        QVERIFY(until([&] { return playing(); }));
+        press(Qt::Key_Escape);
+        writeWav(root.filePath(u"C - D/1.wav"_s), 20, 300);
+        m->chooseFolder(root.path());
+        QVERIFY(until([&] { return browsing(); }));
+        QVERIFY(until([&] { return m->rack().albums().size() == 4; }, 3000));
+        writeWav(root.filePath(u"E - F/1.wav"_s), 20, 300);
+        m->chooseFolder(root.path());
+        QVERIFY(until([&] { return m->rack().albums().size() == 5; }, 3000));
+        press(Qt::Key_Return);
+        QVERIFY(until([&] { return playing(); }));
+        press(Qt::Key_Escape);
+        QVERIFY(until([&] { return browsing(); }));
+        live(300);
+        QCOMPARE(m->rack().albums().size(), 5); // nothing old comes back
+    }
+
+    void newMusicAppears()
+    {
+        QTemporaryDir root;
+        writeWav(root.filePath(u"A - B/1.wav"_s), 1, 300);
+        create(root.path());
+        QVERIFY(until([&] { return m->rack().albums().size() == 1; }));
+        live(1000);
+        writeWav(root.filePath(u"C - D/CD1/1.wav"_s), 1, 300);
+        QVERIFY(until([&] { return m->rack().albums().size() == 2; }, 30000));
+        writeWav(root.filePath(u"C - D/CD2/1.wav"_s), 1, 300); // in a folder that was not there at first
+        QVERIFY(until([&] { return m->rack().albums().size() == 3; }, 30000));
+        QVERIFY(QDir(root.filePath(u"A - B"_s)).removeRecursively());
+        QVERIFY(until([&] { return m->rack().albums().size() == 2; }, 30000));
+    }
+
+    void looksAgainWhenAsked()
+    {
+        QTemporaryDir root;
+        writeWav(root.filePath(u"A - B/1.wav"_s), 1, 300);
+        create(root.path());
+        QVERIFY(until([&] { return m->rack().albums().size() == 1; }));
+        live(500);
+        writeWav(root.filePath(u"C - D/1.wav"_s), 1, 300);
+        press(Qt::Key_F2);
+        press(Qt::Key_Down);
+        press(Qt::Key_Down);
+        press(Qt::Key_Return); // the second button behind the door
+        QVERIFY(!m->panel().isOpen());
+        QVERIFY(until([&] { return m->rack().albums().size() == 2; }, 3000)); // sooner than by itself
+        everySize(u"refreshed"_s);
+        writeWav(root.filePath(u"E - F/1.wav"_s), 1, 300);
+        press(Qt::Key_F5);
+        QVERIFY(until([&] { return m->rack().albums().size() == 3; }, 3000));
+    }
+
+    // The sound engine remembers no more than a thousand requests.
+    void moreThanThousandSongs()
+    {
+        QTemporaryDir root;
+        const int songs = 1100;
+        for (int i = 0; i < songs; ++i)
+            writeWav(u"%1/A - B/%2.wav"_s.arg(root.path()).arg(i, 5, 10, QChar('0')), 0.06, 300);
+        create(root.path(), false, {}, "speed=3\n");
+        QVERIFY(until([&] { return m->rack().albums().size() == 1 && m->rack().albums()[0].tracks.size() == songs; }, 60000));
+        press(Qt::Key_Return);
+        QVERIFY(until([&] { return playing(); }));
+        int track = 0;
+        while (playing()) {
+            const bool on = until([&] { return m->track() > track || !playing(); }, 4000);
+            QVERIFY2(on, qPrintable(u"silence after song %1"_s.arg(track + 1)));
+            track = qMax(track, m->track());
+        }
+        QVERIFY2(track > songs - 60, qPrintable(u"stopped at song %1"_s.arg(track + 1)));
+    }
+
+    // Large layers live in the graphics card. They must look exactly as if Qt had painted them.
+    void platesInGraphicsCard()
+    {
+        QOpenGLContext context;
+        QOffscreenSurface surface;
+        if (!context.create())
+            QSKIP("no OpenGL here");
+        surface.setFormat(context.format());
+        surface.create();
+        if (!surface.isValid() || !context.makeCurrent(&surface))
+            QSKIP("no OpenGL here");
+        for (const double dpr : {1.0, 1.25, 2.0}) {
+            const QSize pixels(800, 600);
+            QOpenGLFramebufferObject buffer(pixels, QOpenGLFramebufferObject::CombinedDepthStencil);
+            QOpenGLPaintDevice device(pixels);
+            device.setDevicePixelRatio(dpr);
+            const auto sprite = [&](const QColor &c) {
+                return paintSprite({13, 7, 300, 200}, 9, dpr, [&](QPainter &p) {
+                    withShadow(p, {20, 20, 200, 100}, {rgba(0, 0, 0, .7), 9, 2, 3}, [&](QPainter &q) { q.fillPath(rounded({20, 20, 200, 100}, 30), c); });
+                    drawText(p, u"Dornix"_s, Face::Script, 40, 30, 90);
+                });
+            };
+            Plate plate;
+            const auto painted = [&](const Sprite &s, bool asPlate) {
+                buffer.bind();
+                QPainter p(&device);
+                p.fillRect(QRectF(0, 0, 800, 600), linear(0, 0, 400, 300, {{0, 0x204060}, {1, 0xf0c080}}));
+                asPlate ? plate.draw(p) : s.draw(p);
+                p.setPen(QPen(Qt::white, 3)); // Qt must find its brushes where it left them
+                p.drawLine(10, 10, 300, 200);
+                p.end();
+                return buffer.toImage();
+            };
+            for (const QColor &c : {QColor(0x902010), QColor(0x10a0c0)}) {
+                const Sprite s = sprite(c);
+                plate = s;
+                const QImage a = painted(s, false), b = painted(s, true), again = painted(s, true);
+                QCOMPARE(b, again);
+                int worst = 0;
+                for (int y = 0; y < a.height(); ++y)
+                    for (int x = 0; x < a.width(); ++x) {
+                        const QRgb i = a.pixel(x, y), j = b.pixel(x, y);
+                        worst = std::max({worst, std::abs(qRed(i) - qRed(j)), std::abs(qGreen(i) - qGreen(j)), std::abs(qBlue(i) - qBlue(j))});
+                    }
+                QVERIFY2(worst <= 1, qPrintable(u"differs by %1 at scale %2"_s.arg(worst).arg(dpr)));
+            }
+        }
     }
 
     // JUKEBOX_FORMATS names a folder with loose files, each must open and play.

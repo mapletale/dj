@@ -7,6 +7,7 @@
 #include "bubbles.h"
 #include "cabinet.h"
 #include "dial.h"
+#include "plate.h"
 #include "rack.h"
 #include "servicepanel.h"
 #include "trackcard.h"
@@ -89,6 +90,7 @@ private:
     void type(const QString &text);
     void openPanel(bool on);
     void usePanel(ServicePanel::Part part);
+    void lookAgain();
     void tellDesktop();
     void saveSession();
     void pressKey();
@@ -129,6 +131,7 @@ private:
     std::optional<QList<Album>> m_pending;
     enum class Shelf { Empty, Scanning, Ready, Nothing, Gone } m_shelf = Shelf::Empty;
     int m_left = 0;
+    bool m_asked = false; // somebody wants to know when the folder has been read again
     bool m_restored = false, m_touched = false, m_resume = false;
 
     // geometry and artwork
@@ -138,7 +141,8 @@ private:
     Deck m_G;
     QPointF m_stageAt;
     bool m_resizeDone = false;
-    Sprite m_cabinet, m_glow, m_wall, m_glass;
+    Plate m_cabinet, m_wall, m_glass;
+    Sprite m_glow;
     Sprite m_disc, m_sheen, m_platter, m_arm, m_sleeveShadow;
     double m_sheenLabel = 0;
     QThreadPool m_painter;

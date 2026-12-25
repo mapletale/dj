@@ -1,5 +1,6 @@
 #include "media.h"
 
+#include "paths.h"
 #include "text.h"
 
 #include <QElapsedTimer>
@@ -24,7 +25,7 @@ Format open(const QString &path, int *error)
     av_log_set_level(AV_LOG_QUIET);
     AVFormatContext *raw = nullptr;
     // "file:" keeps FFmpeg from reading a protocol into an unusual file name.
-    *error = avformat_open_input(&raw, ("file:" + path.toUtf8()).constData(), nullptr, nullptr);
+    *error = avformat_open_input(&raw, ("file:" + nativePath(path)).constData(), nullptr, nullptr);
     if (*error < 0)
         return nullptr;
     Format format(raw);

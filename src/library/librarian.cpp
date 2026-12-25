@@ -1,13 +1,16 @@
 #include "librarian.h"
 
 #include "cue.h"
+#include "folderwatch.h"
 #include "media.h"
+#include "paths.h"
 #include "shelver.h"
 #include "text.h"
 #include "wire.h"
 
 #include <QBuffer>
 #include <QCborArray>
+#include <QCborStreamWriter>
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
@@ -16,20 +19,28 @@
 #include <QSaveFile>
 #include <QSet>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
+#include <cstring>
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN)
 #include <fcntl.h>
 #include <io.h>
+#elif !defined(Q_OS_MACOS)
+#include <dirent.h>
+#include <sys/stat.h>
 #endif
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr int kCacheVersion = 1;
+constexpr int kCacheVersion = 2;
+constexpr int kMaxStrikes = 3; // a file that stopped the librarian so many times is not tried again
 constexpr int kCoverSize = 900;
 
 std::mutex outMutex;
@@ -62,13 +73,69 @@ bool isSystemFolder(const QString &name)
     return set.contains(name.toLower());
 }
 
+// Hidden files are no music, but "...And Justice for All" and ".5: The Gray Chapter" are.
+bool isHidden(const QString &name)
+{
+    return name.startsWith(u'.') && !(name.size() > 1 && (name[1] == u'.' || name[1] == u' ' || name[1].isDigit()));
+}
+
+struct Entry {
+    QString name;
+    bool isDir = false;
+    qint64 size = 0, mtime = 0;
+};
+
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+
+QList<Entry> listFolder(const QString &path)
+{
+    auto filter = QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot;
+#ifdef Q_OS_MACOS
+    filter |= QDir::Hidden; // a dot in front hides a file there
+#endif
+    QList<Entry> out;
+    for (const QFileInfo &e : QDir(path).entryInfoList(filter, QDir::NoSort))
+        out.append({e.fileName(), e.isDir(), e.size(), e.lastModified().toMSecsSinceEpoch()});
+    return out;
+}
+
+QString identityOf(const QString &path) { return QFileInfo(path).canonicalFilePath(); }
+
+#else
+
+// Straight from the system: Qt cannot see names that are not valid UTF-8.
+QList<Entry> listFolder(const QString &path)
+{
+    QList<Entry> out;
+    DIR *dir = ::opendir(nativePath(path).constData());
+    if (!dir)
+        return out;
+    while (const dirent *e = ::readdir(dir)) {
+        struct stat s;
+        if (!std::strcmp(e->d_name, ".") || !std::strcmp(e->d_name, "..") || ::fstatat(::dirfd(dir), e->d_name, &s, 0) != 0)
+            continue;
+        if (S_ISDIR(s.st_mode) || S_ISREG(s.st_mode))
+            out.append({nameFromBytes(e->d_name), S_ISDIR(s.st_mode), qint64(s.st_size), qint64(s.st_mtim.tv_sec) * 1000 + s.st_mtim.tv_nsec / 1'000'000});
+    }
+    ::closedir(dir);
+    return out;
+}
+
+QString identityOf(const QString &path)
+{
+    struct stat s;
+    return ::stat(nativePath(path).constData(), &s) == 0 ? u"%1:%2"_s.arg(quint64(s.st_dev)).arg(quint64(s.st_ino)) : QString();
+}
+
+#endif
+
 struct Walked {
     Folder folder;
     QStringList cuePaths;
 };
 
 // Returns false when the root itself cannot be read.
-bool walk(const QString &root, const std::function<bool()> &alive, QList<Walked> &out)
+bool walk(const QString &root, const std::function<bool()> &alive, FolderWatch &watch, QList<Walked> &out)
 {
     static const QSet<QString> pictures{QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("png"),
                                         QStringLiteral("webp"), QStringLiteral("bmp"), QStringLiteral("gif")};
@@ -79,37 +146,60 @@ bool walk(const QString &root, const std::function<bool()> &alive, QList<Walked>
     QStringList stack{root};
     while (!stack.isEmpty() && alive()) {
         const QString path = stack.takeLast();
-        const QString real = QFileInfo(path).canonicalFilePath();
-        if (real.isEmpty() || seen.contains(real))
+        const QString id = identityOf(path);
+        if (id.isEmpty() || seen.contains(id))
             continue; // gone, or a link that loops back
-        seen.insert(real);
+        seen.insert(id);
+        watch.add(nativePath(path)); // before reading it, so that nothing slips through in between
         Walked w;
         w.folder.path = path;
-        const auto entries = QDir(path).entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot, QDir::NoSort);
-        for (const QFileInfo &e : entries) {
-            const QString name = e.fileName();
-            if (name.startsWith(u'.') || isSystemFolder(name))
+        for (const Entry &e : listFolder(path)) {
+            if (isHidden(e.name) || isSystemFolder(e.name))
                 continue;
-            const QString full = path.endsWith(u'/') ? path + name : path + u'/' + name;
-            if (e.isDir()) {
+            const QString full = path.endsWith(u'/') ? path + e.name : path + u'/' + e.name;
+            if (e.isDir) {
                 stack << full;
                 continue;
             }
-            const QString type = e.suffix().toLower();
+            const QString type = e.name.section(u'.', -1).toLower();
             const bool audio = audioTypes().contains(type);
             if (type == u"cue")
                 w.cuePaths << full;
-            else if ((audio || pictures.contains(type)) && e.size() > 0) {
-                const qint64 mtime = e.lastModified().toMSecsSinceEpoch();
-                if (audio)
-                    w.folder.files.append({full, mtime, e.size(), {}, {}});
-                else
-                    w.folder.images.append({full, mtime});
-            }
+            else if (audio && e.size > 0)
+                w.folder.files.append({full, e.mtime, e.size, {}, {}});
+            else if (pictures.contains(type) && e.size > 0)
+                w.folder.images.append({full, e.mtime});
         }
         out.append(std::move(w));
     }
     return true;
+}
+
+// One watch serves all scans of the same folder.
+std::shared_ptr<FolderWatch> watchOf(const QString &root)
+{
+    static std::mutex mutex;
+    static QString watched;
+    static std::shared_ptr<FolderWatch> watch;
+    {
+        const std::lock_guard lock(mutex);
+        if (watch && watched == root && watch->reliable())
+            return watch;
+    }
+    // Outside the lock, since a dead drive may keep us here for long. Copying a record makes a
+    // great many changes. The jukebox waits a while after each message, so one in half a second
+    // is enough.
+    auto fresh = std::make_shared<FolderWatch>(root, [root, last = std::chrono::steady_clock::time_point()]() mutable {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - last < std::chrono::milliseconds(500))
+            return;
+        last = now;
+        send({{u"type"_s, u"changed"_s}, {u"root"_s, root}});
+    });
+    const std::lock_guard lock(mutex);
+    watched = root;
+    watch = fresh;
+    return fresh;
 }
 
 QCborMap infoToCbor(const MediaInfo &i)
@@ -129,27 +219,30 @@ MediaInfo infoFromCbor(const QCborMap &m)
     return i;
 }
 
-void scan(int me, const QString &root, const QString &cachePath, const QSet<QString> &bad)
+// `bad` are the files that stopped the librarian during this pass, `failed` is the latest of them.
+// `anew` gives another chance to everything that could not be read before.
+void scan(int me, const QString &root, const QString &cachePath, const QSet<QString> &bad, const QString &failed, bool anew)
 {
     const auto alive = [me] { return currentScan == me; };
     QList<Walked> walked;
-    if (!walk(root, alive, walked)) {
+    const auto watch = watchOf(root);
+    if (!walk(root, alive, *watch, walked)) {
         if (alive())
             send({{u"type"_s, u"unreachable"_s}, {u"root"_s, root}});
         return;
     }
 
-    QCborMap old;
+    // Thousands of files are looked up here, and QCborMap would search through all of them each time.
+    QHash<QString, QCborMap> known, files; // the previous cache and the next one
     if (QFile f(cachePath); f.open(QIODevice::ReadOnly)) {
         const QCborMap cache = QCborValue::fromCbor(f.readAll()).toMap();
         if (cache[u"version"_s].toInteger() == kCacheVersion && cache[u"root"_s].toString() == root)
-            old = cache[u"files"_s].toMap();
+            for (const auto &[k, v] : cache[u"files"_s].toMap())
+                known.insert(k.toString(), v.toMap());
     }
-    QHash<QString, QCborMap> known;
-    for (const auto &[k, v] : old)
-        known.insert(k.toString(), v.toMap());
+    // An empty folder is often a drive that is not mounted. What is known about it will be needed again.
+    const bool vanished = !known.isEmpty() && std::all_of(walked.cbegin(), walked.cend(), [](const Walked &w) { return w.folder.files.isEmpty(); });
 
-    QCborMap files; // what the next cache will hold
     struct Todo { qsizetype folder, file; };
     QList<Todo> todo;
     QSet<const AudioFile *> readable;
@@ -163,14 +256,17 @@ void scan(int me, const QString &root, const QString &cachePath, const QSet<QStr
     };
     for (qsizetype d = 0; d < walked.size(); ++d) {
         for (const QString &p : walked[d].cuePaths)
-            if (QFile f(p); f.size() < 4'000'000 && f.open(QIODevice::ReadOnly))
+            if (QFile f; openForReading(f, p) && f.size() < 4'000'000)
                 if (CueSheet c = parseCue(decodeFile(f.readAll())); !c.tracks.isEmpty())
                     walked[d].folder.cues.append(std::move(c));
         auto &list = walked[d].folder.files;
         for (qsizetype i = 0; i < list.size(); ++i) {
             AudioFile &f = list[i];
             const auto o = known.constFind(f.path);
-            if (o == known.constEnd() || (*o)[u"m"_s].toInteger() != f.mtime || (*o)[u"s"_s].toInteger() != f.size) {
+            const bool same = o != known.constEnd() && (*o)[u"m"_s].toInteger() == f.mtime && (*o)[u"s"_s].toInteger() == f.size;
+            // A drive that fell asleep looks like a broken file, so nobody is banned after one failure.
+            const auto strikes = same ? (*o)[u"x"_s].toInteger() : 0;
+            if (!same || (strikes > 0 && strikes < kMaxStrikes) || (anew && (*o)[u"i"_s].isNull())) {
                 todo.append({d, i});
                 continue;
             }
@@ -184,6 +280,7 @@ void scan(int me, const QString &root, const QString &cachePath, const QSet<QStr
     }
 
     qsizetype done = 0;
+    bool retry = false; // some files deserve another chance
     const auto publish = [&](bool last) {
         QList<Folder> ready;
         ready.reserve(walked.size());
@@ -197,13 +294,27 @@ void scan(int me, const QString &root, const QString &cachePath, const QSet<QStr
         QCborArray albums;
         for (const Album &a : buildAlbums(ready, root))
             albums.append(a.toCbor());
-        send({{u"type"_s, u"albums"_s}, {u"root"_s, root}, {u"albums"_s, albums}, {u"done"_s, last}, {u"left"_s, last ? 0 : todo.size() - done}});
+        send({{u"type"_s, u"albums"_s}, {u"root"_s, root}, {u"albums"_s, albums}, {u"done"_s, last}, {u"left"_s, last ? 0 : todo.size() - done},
+              {u"watched"_s, watch->reliable()}, {u"retry"_s, retry}});
     };
     const auto save = [&] {
         QSaveFile f(cachePath);
         if (!f.open(QIODevice::WriteOnly))
             return;
-        f.write(QCborMap{{u"version"_s, kCacheVersion}, {u"root"_s, root}, {u"files"_s, files}}.toCborValue().toCbor());
+        QCborStreamWriter w(&f);
+        w.startMap(3);
+        w.append(u"version"_s);
+        w.append(kCacheVersion);
+        w.append(u"root"_s);
+        w.append(root);
+        w.append(u"files"_s);
+        w.startMap(quint64(files.size()));
+        for (auto it = files.cbegin(); it != files.cend(); ++it) {
+            w.append(it.key());
+            it->toCborValue().toCbor(w);
+        }
+        w.endMap();
+        w.endMap();
         f.commit();
     };
 
@@ -217,11 +328,17 @@ void scan(int me, const QString &root, const QString &cachePath, const QSet<QStr
         if (!alive())
             return;
         AudioFile &f = walked[t.folder].folder.files[t.file];
-        ProbeResult r = ProbeResult::NotMusic;
-        if (!bad.contains(f.path)) {
-            send({{u"type"_s, u"probing"_s}, {u"path"_s, f.path}});
-            r = probeMedia(f.path, f.info);
+        if (bad.contains(f.path)) {
+            const auto o = known.constFind(f.path);
+            const bool same = o != known.constEnd() && (*o)[u"m"_s].toInteger() == f.mtime && (*o)[u"s"_s].toInteger() == f.size;
+            const auto strikes = std::max<qint64>(1, (same ? (*o)[u"x"_s].toInteger() : 0) + (f.path == failed));
+            files[f.path] = QCborMap{{u"m"_s, f.mtime}, {u"s"_s, f.size}, {u"i"_s, nullptr}, {u"x"_s, strikes}};
+            retry |= strikes < kMaxStrikes;
+            ++done;
+            continue;
         }
+        send({{u"type"_s, u"probing"_s}, {u"path"_s, f.path}});
+        const ProbeResult r = probeMedia(f.path, f.info);
         ++done;
         if (r == ProbeResult::Ok) {
             attachCue(f);
@@ -242,7 +359,7 @@ void scan(int me, const QString &root, const QString &cachePath, const QSet<QStr
     send({{u"type"_s, u"probing"_s}, {u"path"_s, QString()}});
     if (!alive())
         return;
-    if (!todo.isEmpty() || files.size() != old.size())
+    if (!vanished && (!todo.isEmpty() || files.size() != known.size()))
         save();
     publish(true);
 }
@@ -270,7 +387,7 @@ bool makeCover(const QCborMap &m)
 {
     QImage image;
     if (const QString path = m[u"image"_s].toString(); !path.isEmpty())
-        if (QFile f(path); f.size() < 80'000'000 && f.open(QIODevice::ReadOnly))
+        if (QFile f; openForReading(f, path) && f.size() < 80'000'000)
             image = readPicture(&f);
     QSet<QString> tried;
     for (const auto &v : m[u"paths"_s].toArray()) {
@@ -314,7 +431,7 @@ int runLibrarian()
             for (const auto &v : m[u"bad"_s].toArray())
                 bad.insert(v.toString());
             // The previous scan notices that it is no longer current and ends by itself.
-            std::thread(scan, ++currentScan, m[u"root"_s].toString(), m[u"cache"_s].toString(), bad).detach();
+            std::thread(scan, ++currentScan, m[u"root"_s].toString(), m[u"cache"_s].toString(), bad, m[u"failed"_s].toString(), m[u"anew"_s].toBool()).detach();
         } else if (type == u"cover") {
             send({{u"type"_s, u"cover"_s}, {u"art"_s, m[u"art"_s]}, {u"ok"_s, makeCover(m)}});
         }

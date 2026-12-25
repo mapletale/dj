@@ -54,6 +54,7 @@ private:
     void fade(double to, std::function<void()> then = {});
     void applyGain();
     void submit();
+    void feed();
     template<typename... A> void command(quint64 tag, const A &...args);
     void setFlag(const char *name, bool on);
 
@@ -72,6 +73,7 @@ private:
     int m_song = 0;
     double m_pos = 0;
     int m_piece = -1;
+    int m_fed = 0; // pieces already handed to mpv
 
     double m_volume = 1, m_gain = 1, m_gainTarget = 1;
     std::function<void()> m_afterFade;
