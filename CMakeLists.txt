@@ -131,6 +131,11 @@ if(UNIX AND NOT APPLE)
   set(CPACK_PACKAGE_NAME dornix-jukebox)
   set(CPACK_PACKAGE_CONTACT "Dornix")
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A retro jukebox for your own music")
+  # The names of the FFmpeg packages differ from release to release, so a package fits only the
+  # system it was built on. Its name says which one that is.
+  cmake_host_system_information(RESULT SYSTEM QUERY DISTRIB_ID DISTRIB_VERSION_ID)
+  list(JOIN SYSTEM "" SYSTEM)
+  set(CPACK_DEBIAN_PACKAGE_RELEASE "${SYSTEM}")
   set(CPACK_GENERATOR DEB)
   set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
   set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-image-formats-plugins, qt6-wayland")
