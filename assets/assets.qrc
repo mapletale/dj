@@ -1,0 +1,17 @@
+<RCC>
+ <qresource prefix="/">
+  <file alias="icon.png">icon/icon-256.png</file>
+  <file alias="fonts/DelaGothicOne.ttf">fonts/DelaGothicOne.ttf</file>
+  <file alias="fonts/KellySlab.ttf">fonts/KellySlab.ttf</file>
+  <file alias="fonts/Lobster.ttf">fonts/Lobster.ttf</file>
+  <file alias="fonts/Oranienbaum.ttf">fonts/Oranienbaum.ttf</file>
+  <file alias="fonts/PTMono.ttf">fonts/PTMono.ttf</file>
+  <file alias="fonts/PoiretOne.ttf">fonts/PoiretOne.ttf</file>
+  <file alias="fonts/SeymourOne.ttf">fonts/SeymourOne.ttf</file>
+  <file alias="fonts/Text.ttf">fonts/Text.ttf</file>
+  <file alias="fonts/TextBlack.ttf">fonts/TextBlack.ttf</file>
+  <file alias="fonts/TextBold.ttf">fonts/TextBold.ttf</file>
+  <file alias="fonts/Yellowtail.ttf">fonts/Yellowtail.ttf</file>
+  <file alias="fonts/YesevaOne.ttf">fonts/YesevaOne.ttf</file>
+ </qresource>
+</RCC>

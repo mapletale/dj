@@ -1,0 +1,39 @@
+{
+  // F5 собирает программу и запускает её под отладчиком. --no-guard отключает сторожа,
+  // чтобы падение поймал отладчик, а не перезапуск.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Автомат в окне",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": ["--no-guard"],
+      "cwd": "${workspaceFolder}",
+      "environment": [
+        { "name": "JUKEBOX_SIZE", "value": "1280x720" },
+        { "name": "JUKEBOX_VERBOSE", "value": "1" }
+      ],
+      "linux": {
+        "MIMode": "gdb",
+        "setupCommands": [
+          { "text": "-enable-pretty-printing", "ignoreFailures": true },
+          { "text": "set detach-on-fork on", "ignoreFailures": true }
+        ]
+      },
+      "osx": { "MIMode": "lldb" },
+      "windows": { "MIMode": "gdb", "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe" }
+    },
+    {
+      "name": "Автомат на весь экран",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": ["--no-guard"],
+      "cwd": "${workspaceFolder}",
+      "linux": { "MIMode": "gdb" },
+      "osx": { "MIMode": "lldb" },
+      "windows": { "MIMode": "gdb", "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe" }
+    }
+  ]
+}

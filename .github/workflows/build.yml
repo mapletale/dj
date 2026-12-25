@@ -1,0 +1,101 @@
+name: Сборка
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JUKEBOX_PICTURES: ${{ github.workspace }}/pictures
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ cmake ninja-build pkg-config dpkg-dev \
+            qt6-base-dev libqt6opengl6-dev qt6-image-formats-plugins libmpv-dev libavformat-dev libavcodec-dev
+      - run: cmake --preset release && cmake --build --preset release
+      - run: ctest --preset release
+      - run: cd build/release && cpack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dornix-Jukebox-Linux
+          path: build/release/*.deb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-linux
+          path: pictures
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: zip
+          pacboy: gcc:p cmake:p ninja:p pkgconf:p qt6-base:p qt6-imageformats:p qt6-tools:p mpv:p ffmpeg:p ntldd:p
+      - run: cmake --preset release && cmake --build --preset release
+      - run: |
+          export JUKEBOX_PICTURES="$(cygpath -m "$JUKEBOX_PICTURES")"
+          ctest --preset release
+      - name: Собрать папку с программой
+        run: bash packaging/windows-package.sh build/release dist/Dornix-Jukebox
+      - name: Запустить готовую программу
+        shell: pwsh
+        run: packaging/windows-smoke.ps1 dist/Dornix-Jukebox/dornix-jukebox.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dornix-Jukebox-Windows
+          path: dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-windows
+          path: pictures
+          if-no-files-found: ignore
+
+  macos:
+    name: macOS
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          brew update --quiet
+          brew install --quiet ninja pkgconf qt mpv ffmpeg || true
+          brew list --versions ninja pkgconf qt mpv ffmpeg
+      - run: cmake --preset release && cmake --build --preset release
+      - run: ctest --preset release
+      - name: Собрать программу целиком
+        run: bash packaging/macos-package.sh build/release dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dornix-Jukebox-macOS-AppleSilicon
+          path: dist/*.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-macos
+          path: pictures
+          if-no-files-found: ignore

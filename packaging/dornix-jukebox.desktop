@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dornix Jukebox
+Comment=A retro jukebox for your own music
+Comment[ru]=Музыкальный автомат в стиле ретро
+Exec=dornix-jukebox
+Icon=dornix-jukebox
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=dornix-jukebox
