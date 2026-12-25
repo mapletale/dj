@@ -36,7 +36,7 @@ bool graphicsCardWorks()
     logLine(u"graphics: %1, textures up to %2"_s.arg(renderer).arg(largest));
     if (wish == "gl")
         return true;
-    for (const auto &fake : {u"llvmpipe"_s, u"softpipe"_s, u"swrast"_s, u"GDI Generic"_s, u"SwiftShader"_s, u"Basic Render"_s})
+    for (const auto &fake : {u"llvmpipe"_s, u"softpipe"_s, u"swrast"_s, u"GDI Generic"_s, u"SwiftShader"_s, u"Software Renderer"_s, u"Basic Render"_s})
         if (renderer.contains(fake, Qt::CaseInsensitive))
             return false;
     return largest >= 4096;
