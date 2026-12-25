@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends g++ cmake ninja-build pkg-config dpkg-dev \
             qt6-base-dev libqt6opengl6-dev qt6-image-formats-plugins libmpv-dev libavformat-dev libavcodec-dev
       - run: cmake --preset release && cmake --build --preset release
-      - run: ctest --preset release
+      - run: ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
       - run: cd build/release && cpack
       - uses: actions/upload-artifact@v4
         with:
@@ -58,7 +58,7 @@ jobs:
       - run: cmake --preset release && cmake --build --preset release
       - run: |
           export JUKEBOX_PICTURES="$(cygpath -m "$JUKEBOX_PICTURES")"
-          ctest --preset release
+          ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
       - name: Собрать папку с программой
         run: bash packaging/windows-package.sh build/release dist/Dornix-Jukebox
       - name: Запустить готовую программу
@@ -86,7 +86,7 @@ jobs:
           brew install --quiet ninja pkgconf qt mpv ffmpeg || true
           brew list --versions ninja pkgconf qt mpv ffmpeg
       - run: cmake --preset release && cmake --build --preset release
-      - run: ctest --preset release
+      - run: ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
       - name: Собрать программу целиком
         run: bash packaging/macos-package.sh build/release dist
       - uses: actions/upload-artifact@v4

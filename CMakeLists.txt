@@ -102,7 +102,7 @@ add_test(NAME library COMMAND library-test)
 
 add_executable(machine-test tests/machine_test.cpp assets/assets.qrc)
 target_link_libraries(machine-test PRIVATE jukebox-core Qt6::Test)
-add_test(NAME machine COMMAND machine-test)
+add_test(NAME machine COMMAND machine-test -o machine-test.txt,txt -o -,txt)
 set_tests_properties(machine PROPERTIES TIMEOUT 900)
 
 if(UNIX AND NOT APPLE)
