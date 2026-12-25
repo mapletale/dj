@@ -166,7 +166,8 @@ void LibrarianClient::scanned(size_t list, bool empty, bool watched, bool retry)
     m_calm = m_byChange && list == m_lastList ? qMin(m_calm * 2, kRescanMs) : kCalmMs;
     m_lastList = list;
     // An empty folder is often a drive that is not mounted yet.
-    const bool soon = retry && !std::exchange(m_retried, retry);
+    const bool soon = retry && !m_retried;
+    m_retried = retry;
     m_rescan.start(empty ? 10'000 : soon ? kSecondChanceMs : watched && !retry ? kWatchedRescanMs : kRescanMs);
     m_anew = std::exchange(m_anewNext, false);
     if (m_anew)
