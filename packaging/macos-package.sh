@@ -9,7 +9,7 @@ cp -R "$build/Dornix Jukebox.app" "$out/"
 cp THIRD-PARTY.txt "$app/Contents/Resources/"
 cp assets/fonts/LICENSES.txt "$app/Contents/Resources/fonts-licenses.txt"
 prefix=$(brew --prefix)
-"$(brew --prefix qt)/bin/macdeployqt" "$app" -libpath="$prefix/lib" -verbose=1 2>&1 | grep -v "Cannot resolve rpath" | tail -20 || true
+PATH="$prefix/bin:$(brew --prefix qt)/bin:$PATH" macdeployqt "$app" -libpath="$prefix/lib" -verbose=1 2>&1 | grep -v "Cannot resolve rpath" | tail -20 || true
 codesign --force --deep --sign - "$app"
 
 # Nothing may point outside the application any more.
