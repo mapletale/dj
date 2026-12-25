@@ -1,0 +1,27 @@
+Dornix Jukebox uses the following third-party work.
+
+Qt 6 (Core, Gui, Widgets, OpenGL, Network, DBus)
+  License: GNU Lesser General Public License, version 3. Linked dynamically.
+  https://www.qt.io
+
+mpv (libmpv)
+  License: GNU General Public License, version 2 or later, or GNU Lesser General Public License,
+  version 2.1 or later, depending on how the library was built. Linked dynamically.
+  https://mpv.io
+
+FFmpeg (libavformat, libavcodec, libavutil)
+  License: GNU Lesser General Public License, version 2.1 or later, or GNU General Public License,
+  version 2 or later, depending on how the library was built. Linked dynamically.
+  https://ffmpeg.org
+
+  The packages for Windows and macOS carry the libraries from MSYS2 and Homebrew, which are built
+  with GPL parts. Such a package as a whole is distributed under the GPL.
+
+miniaudio 0.11.22, by David Reid
+  License: public domain (Unlicense) or MIT No Attribution. Source: third_party/miniaudio.h
+  https://miniaud.io
+
+Fonts: Yellowtail, Sofia Sans Extra Condensed, PT Mono, Dela Gothic One, Yeseva One, Poiret One,
+Seymour One, Oranienbaum, Kelly Slab, Lobster
+  License: SIL Open Font License 1.1, or Apache 2.0 for Yellowtail. The fonts were reduced to the
+  letters the jukebox needs and renamed. Full texts: assets/fonts/LICENSES.txt
