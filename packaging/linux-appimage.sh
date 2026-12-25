@@ -21,8 +21,8 @@ done
 rm -f "$app"/usr/plugins/platforms/libq{eglfs,linuxfb,minimalegl,vnc,vkkhrdisplay}* "$app"/usr/plugins/platformthemes/libqgtk3.so
 
 # These stay with the system: they belong to its kernel, graphics driver, screen or sound.
-system='^(ld-linux.*|libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libGL|libEGL|libGLX|libGLdispatch|libOpenGL'
-system+='|libvulkan|libX11|libX11-xcb|libxcb|libwayland-client|libasound|libfontconfig|libfreetype|libharfbuzz|libfribidi|libexpat|libz)\.so'
+system='^(ld-linux.*|libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libGL|libEGL|libGLX|libGLdispatch'
+system+='|libX11|libX11-xcb|libxcb|libwayland-client|libasound|libfontconfig|libfreetype|libharfbuzz|libfribidi|libexpat|libz)\.so'
 # ldd lists the libraries of the libraries too.
 find "$app" -type f \( -name '*.so' -o -name dornix-jukebox \) -exec ldd {} + | awk '$3 ~ /^\// { print $3 }' | sort -u |
   while read -r file; do

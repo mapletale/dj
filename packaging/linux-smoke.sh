@@ -19,7 +19,7 @@ if [[ ${1:-} = *.AppImage ]]; then
   elif command -v pacman > /dev/null; then
     quietly pacman -Syu --noconfirm xorg-server-xvfb xdotool libglvnd alsa-lib fontconfig harfbuzz fribidi libx11 wayland fuse3
   else
-    quietly zypper --non-interactive install xorg-x11-server-Xvfb xdotool libGL1 libEGL1 libasound2 libfontconfig1 libharfbuzz0 libfribidi0 libX11-xcb1 libwayland-client0 fuse3 gawk
+    quietly zypper --non-interactive install xorg-x11-server-Xvfb xdotool libglvnd Mesa-libGL1 Mesa-libEGL1 Mesa-dri libasound2 libfontconfig1 libharfbuzz0 libfribidi0 libX11-xcb1 libwayland-client0 fuse3 gawk
   fi
 else
   export DEBIAN_FRONTEND=noninteractive
