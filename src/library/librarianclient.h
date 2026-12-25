@@ -55,6 +55,7 @@ private:
     bool m_scanning = false, m_again = false; // again: something changed while the folder was being read
     bool m_anew = false, m_anewNext = false;  // unreadable files get another chance
     bool m_byChange = false;                  // why the present scan was started
+    bool m_retried = false;                   // the second chance comes soon, the third one later
     int m_calm = 0;                           // the least pause between changes and a look at them
     size_t m_lastList = 0;
     QElapsedTimer m_sinceChange;

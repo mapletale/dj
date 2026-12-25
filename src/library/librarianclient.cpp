@@ -14,6 +14,7 @@ constexpr int kStepMs = 2500;
 constexpr int kProbeSteps = 10; // 25 seconds
 constexpr int kCoverSteps = 6;  // 15 seconds
 constexpr int kRescanMs = 15 * 60 * 1000;
+constexpr int kSecondChanceMs = 60 * 1000; // a drive has woken up by then
 constexpr int kWatchedRescanMs = 6 * 60 * 60 * 1000; // the system tells about changes, this is only to be sure
 constexpr int kCalmMs = 4000;        // files are still being copied
 constexpr int kLongestCopyMs = 60'000; // but show a part of them at last
@@ -112,6 +113,7 @@ void LibrarianClient::setRoot(const QString &root)
     ++m_generation;
     m_bad.clear();
     m_failed.clear();
+    m_retried = false;
     m_calm = kCalmMs;
     m_lastList = 0;
     scan();
@@ -164,7 +166,8 @@ void LibrarianClient::scanned(size_t list, bool empty, bool watched, bool retry)
     m_calm = m_byChange && list == m_lastList ? qMin(m_calm * 2, kRescanMs) : kCalmMs;
     m_lastList = list;
     // An empty folder is often a drive that is not mounted yet.
-    m_rescan.start(empty ? 10'000 : watched && !retry ? kWatchedRescanMs : kRescanMs);
+    const bool soon = retry && !std::exchange(m_retried, retry);
+    m_rescan.start(empty ? 10'000 : soon ? kSecondChanceMs : watched && !retry ? kWatchedRescanMs : kRescanMs);
     m_anew = std::exchange(m_anewNext, false);
     if (m_anew)
         scan();
