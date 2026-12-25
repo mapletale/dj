@@ -9,6 +9,7 @@ Start-Sleep 12
 Get-Process | Where-Object ProcessName -like 'dornix*' | Format-Table Id, ProcessName, WorkingSet64
 $log = Join-Path $env:JUKEBOX_HOME 'jukebox.log'
 if (Test-Path $log) { Get-Content $log }
+if (Select-String -Path $log -Pattern 'fonts are missing' -Quiet) { throw 'Windows did not find the fonts' }
 if ($p.HasExited) { throw "The program ended by itself with code $($p.ExitCode)" }
 if (Test-Path (Join-Path $env:JUKEBOX_HOME 'starting')) { throw 'The first picture never appeared' }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing

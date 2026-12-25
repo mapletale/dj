@@ -207,6 +207,13 @@ private slots:
 
     void cleanup() { m.reset(); }
 
+    void typefaces()
+    {
+        const QString s = u"Dornix Музыка 123"_s;
+        QVERIFY(textWidth(s, Face::Text, 100) < textWidth(s, Face::Bold, 100));
+        QVERIFY(textWidth(s, Face::Bold, 100) < textWidth(s, Face::Black, 100));
+    }
+
     // Arithmetic only, so it can try thousands of screens.
     void nothingOverlaps()
     {

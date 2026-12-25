@@ -19,7 +19,7 @@ struct FaceInfo {
 
 std::array<FaceInfo, 12> &faces()
 {
-    static std::array<FaceInfo, 12> list{{{"Text"}, {"TextBold"}, {"TextBlack"}, {"PTMono"}, {"Yellowtail"}, {"DelaGothicOne"}, {"YesevaOne"},
+    static std::array<FaceInfo, 12> list{{{"Text"}, {"Label"}, {"Headline"}, {"PTMono"}, {"Yellowtail"}, {"DelaGothicOne"}, {"YesevaOne"},
                                           {"PoiretOne"}, {"SeymourOne"}, {"Oranienbaum"}, {"KellySlab"}, {"Lobster"}}};
     return list;
 }
@@ -278,6 +278,8 @@ bool loadFonts()
         f.family = families.first();
     }
     for (size_t i = 0; i < faces().size(); ++i) {
+        // No family may be called Bold or Black: Windows takes such words for a weight and picks another face.
+        ok &= QFontInfo(fontOf(Face(i))).family() == faces()[i].family;
         const QFontMetricsF m(fontOf(Face(i)));
         faces()[i].ascent = m.ascent() / kRuler;
         faces()[i].descent = m.descent() / kRuler;

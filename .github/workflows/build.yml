@@ -59,6 +59,10 @@ jobs:
       - run: |
           export JUKEBOX_PICTURES="$(cygpath -m "$JUKEBOX_PICTURES")"
           ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
+      - name: Те же проверки со шрифтами самой Windows
+        run: |
+          export JUKEBOX_PICTURES="$(cygpath -m "$JUKEBOX_PICTURES")/native" JUKEBOX_SIZES="1920x1080 1080x1920"
+          QT_QPA_PLATFORM=windows build/release/machine-test typefaces shelf records -o native.txt,txt || { cat native.txt; exit 1; }
       - name: Собрать папку с программой
         run: bash packaging/windows-package.sh build/release dist/Dornix-Jukebox
       - name: Запустить готовую программу
@@ -68,7 +72,7 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'real-screen','playing-1920x1080','shelf-1536x864@1.25') {
+          foreach ($n in 'real-screen','native/playing-1920x1080','native/shelf-1920x1080','native/panel-1920x1080') {
             $i = [System.Drawing.Image]::FromFile((Join-Path $env:JUKEBOX_PICTURES "$n.png"))
             $b = New-Object System.Drawing.Bitmap $i, 960, ([int](960 * $i.Height / $i.Width))
             $m = New-Object System.IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
@@ -97,12 +101,14 @@ jobs:
           brew list --versions ninja pkgconf qt mpv ffmpeg
       - run: cmake --preset release && cmake --build --preset release
       - run: ctest --preset release || { cat build/release/machine-test.txt; exit 1; }
+      - name: Те же проверки со шрифтами самой macOS
+        run: JUKEBOX_PICTURES="$JUKEBOX_PICTURES/native" JUKEBOX_SIZES="1920x1080 1080x1920" QT_QPA_PLATFORM=cocoa build/release/machine-test typefaces shelf records
       - name: Собрать программу целиком
         run: bash packaging/macos-package.sh build/release dist
       - name: Предпросмотр
         if: always()
         run: |
-          for n in real-screen playing-1920x1080 shelf-1536x864@1.25; do
+          for n in real-screen native/playing-1920x1080 native/shelf-1920x1080 native/panel-1920x1080; do
             [ -e "pictures/$n.png" ] || continue
             sips -Z 960 -s format jpeg -s formatOptions 70 "pictures/$n.png" --out p.jpg >/dev/null
             echo "PREVIEW $n $(base64 -i p.jpg | tr -d '\n')"
