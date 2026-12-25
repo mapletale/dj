@@ -14,8 +14,22 @@ set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets OpenGL Network Test)
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
+if(APPLE)
+  # Homebrew's description of mpv leads to packages that pkg-config cannot see. The library
+  # itself is all we need.
+  find_program(BREW brew HINTS /opt/homebrew/bin /usr/local/bin)
+  if(BREW)
+    execute_process(COMMAND ${BREW} --prefix OUTPUT_VARIABLE BREW_PREFIX OUTPUT_STRIP_TRAILING_WHITESPACE)
+  endif()
+  find_library(MPV_LIBRARY mpv HINTS "${BREW_PREFIX}/lib" REQUIRED)
+  find_path(MPV_INCLUDE mpv/client.h HINTS "${BREW_PREFIX}/include" REQUIRED)
+  add_library(PkgConfig::MPV INTERFACE IMPORTED)
+  target_link_libraries(PkgConfig::MPV INTERFACE "${MPV_LIBRARY}")
+  target_include_directories(PkgConfig::MPV INTERFACE "${MPV_INCLUDE}")
+else()
+  pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
+endif()
 if(MINGW)
   # MSYS2 describes some packages with paths that only its own shell understands. The compiler
   # looks into the same folder anyway.
