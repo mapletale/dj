@@ -1,11 +1,10 @@
 #!/bin/bash
 # Installs the package on a clean system, starts the program from it, plays a record and quits.
-# Run as root in a fresh container: linux-smoke.sh package.deb
+# Run as root in a fresh container: linux-smoke.sh [package.deb]. Without a package it tries the installed program.
 set -euo pipefail
-package=$(realpath "$1")
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq "$package" > /tmp/install.txt 2>&1 || { tail -30 /tmp/install.txt; exit 1; }
+[ $# = 0 ] || apt-get install -y -qq "$(realpath "$1")" > /tmp/install.txt 2>&1 || { tail -30 /tmp/install.txt; exit 1; }
 echo "Installed on $(. /etc/os-release; echo "$PRETTY_NAME")"
 ldd "$(command -v dornix-jukebox)" | grep "not found" && exit 1
 apt-get install -y -qq xvfb xdotool > /tmp/install.txt 2>&1 || { tail -30 /tmp/install.txt; exit 1; }
