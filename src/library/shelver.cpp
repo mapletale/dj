@@ -1,5 +1,7 @@
 #include "shelver.h"
 
+#include "paths.h"
+
 #include <QCollator>
 #include <QCryptographicHash>
 #include <QRegularExpression>
@@ -11,7 +13,7 @@ namespace {
 using RE = QRegularExpression;
 const auto kText = RE::CaseInsensitiveOption | RE::UseUnicodePropertiesOption;
 
-QString baseName(const QString &path) { return path.section(u'/', -1); }
+QString baseName(const QString &path) { return readableName(path.section(u'/', -1)); }
 QString parentOf(const QString &path)
 {
     const auto i = path.lastIndexOf(u'/');

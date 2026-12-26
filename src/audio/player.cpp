@@ -1,5 +1,6 @@
 #include "player.h"
 
+#include "../library/paths.h"
 #include "../system/log.h"
 
 #include <QDir>
@@ -17,6 +18,7 @@ constexpr int kFadeStepMs = 8;
 constexpr double kFadeStep = 0.2;       // five steps hide the click of every start and stop
 constexpr qint64 kSilentCoreMs = 8000;  // mpv does not answer at all
 constexpr qint64 kStuckMs = 12000;      // answers, but the music does not move
+constexpr int kAhead = 200;             // songs handed to mpv in advance
 constexpr int kMaxRescues = 3;          // for one place on the record
 
 // What an asynchronous reply belongs to: the kind, the generation, the piece.
@@ -216,12 +218,25 @@ void Player::submit()
         }
         m_pieces.append({i, i});
     }
-    for (int p = 0; p < m_pieces.size(); ++p) {
+    m_fed = 0;
+    feed();
+    if (m_running)
+        this->run(true);
+}
+
+// mpv remembers about a thousand unanswered requests and drops the rest, so a very long record
+// is handed over in portions, always well ahead of the needle.
+void Player::feed()
+{
+    const int until = qMin(int(m_pieces.size()), qMax(0, m_piece) + kAhead);
+    if (m_fed >= until || (m_fed > 0 && until < m_pieces.size() && until - m_fed < kAhead / 2))
+        return;
+    for (int p = m_fed; p < until; ++p) {
         const double from = m_songs[m_pieces[p].first].start + (p == 0 ? m_pos : 0);
         const double to = m_songs[m_pieces[p].last].end;
         // Named arguments mean the same in every version of mpv, positional ones do not.
-        QByteArray path = QDir::toNativeSeparators(m_songs[m_pieces[p].first].path).toUtf8();
-        QByteArray start = num(from), end = num(to), name = "loadfile", flags = p == 0 ? "replace" : "append";
+        QByteArray path = nativePath(QDir::toNativeSeparators(m_songs[m_pieces[p].first].path));
+        QByteArray start = num(from), end = num(to), name = "loadfile", flags = p == 0 ? "replace" : m_fed == 0 ? "append" : "append-play";
         const auto text = [](QByteArray &b) {
             mpv_node n;
             n.format = MPV_FORMAT_STRING;
@@ -249,8 +264,7 @@ void Player::submit()
         call.u.list = &map;
         mpv_command_node_async(m_mpv, makeTag(TagLoad, m_gen, quint32(p)), &call);
     }
-    if (m_running)
-        this->run(true);
+    m_fed = until;
 }
 
 void Player::reload()
@@ -332,6 +346,8 @@ void Player::handle(const mpv_event &e)
         m_live = false;
         m_piece = m_pieceOf.value(static_cast<mpv_event_start_file *>(e.data)->playlist_entry_id, -1);
         m_lastMove = m_clock.elapsed();
+        if (m_piece >= 0 && m_loaded && !m_submitting)
+            feed();
         break;
     }
     case MPV_EVENT_PLAYBACK_RESTART:
@@ -405,7 +421,7 @@ void Player::finished(int piece, bool error, int code)
         return;
     }
     if (error) {
-        logLine(QStringLiteral("cannot play %1: %2").arg(m_songs[m_pieces[piece].first].path, QLatin1String(mpv_error_string(code))));
+        logLine(QStringLiteral("cannot play %1: %2").arg(readableName(m_songs[m_pieces[piece].first].path), QLatin1String(mpv_error_string(code))));
         for (int i = m_pieces[piece].first; i <= m_pieces[piece].last; ++i)
             emit skipped(i);
     }

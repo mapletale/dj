@@ -1,0 +1,28 @@
+# The program plays for five hours. Runs by hand, and when this test itself is changed.
+name: Long run
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/soak.yml', 'tests/soak.sh']
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    name: Five hours (${{ matrix.speed }}x)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [1, 5]
+    steps:
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ cmake ninja-build pkg-config qt6-base-dev libqt6opengl6-dev \
+            qt6-image-formats-plugins libmpv-dev libavformat-dev libavcodec-dev ffmpeg xvfb xdotool
+      - uses: actions/checkout@v4
+      - run: cmake --preset release && cmake --build --preset release --target dornix-jukebox
+      - run: SPEED=${{ matrix.speed }} tests/soak.sh build/release/dornix-jukebox 300

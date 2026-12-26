@@ -60,9 +60,11 @@ add_library(jukebox-core STATIC
   src/audio/sounds.cpp src/audio/sounds.h
   src/library/album.cpp src/library/album.h
   src/library/cue.cpp src/library/cue.h
+  src/library/folderwatch.cpp src/library/folderwatch.h
   src/library/librarian.cpp src/library/librarian.h
   src/library/librarianclient.cpp src/library/librarianclient.h
   src/library/media.cpp src/library/media.h
+  src/library/paths.cpp src/library/paths.h
   src/library/shelver.cpp src/library/shelver.h
   src/library/text.cpp src/library/text.h
   src/system/desktop.cpp src/system/desktop.h
@@ -76,6 +78,7 @@ add_library(jukebox-core STATIC
   src/ui/dial.cpp src/ui/dial.h
   src/ui/layout.cpp src/ui/layout.h
   src/ui/machine.cpp src/ui/machine.h
+  src/ui/plate.cpp src/ui/plate.h
   src/ui/rack.cpp src/ui/rack.h
   src/ui/servicepanel.cpp src/ui/servicepanel.h
   src/ui/trackcard.cpp src/ui/trackcard.h
@@ -86,7 +89,7 @@ target_include_directories(jukebox-core PUBLIC src)
 target_compile_definitions(jukebox-core PRIVATE JUKEBOX_VERSION="${PROJECT_VERSION}")
 target_link_libraries(jukebox-core PUBLIC Qt6::Widgets Qt6::OpenGL Qt6::Network PRIVATE miniaudio PkgConfig::MPV PkgConfig::FFMPEG)
 if(APPLE)
-  target_link_libraries(jukebox-core PRIVATE "-framework IOKit" "-framework CoreFoundation")
+  target_link_libraries(jukebox-core PRIVATE "-framework IOKit" "-framework CoreFoundation" "-framework CoreServices")
 elseif(UNIX)
   find_package(Qt6 REQUIRED COMPONENTS DBus)
   target_link_libraries(jukebox-core PRIVATE Qt6::DBus)

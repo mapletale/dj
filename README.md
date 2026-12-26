@@ -26,7 +26,7 @@ bash -c "$(wget -nv -O- https://raw.githubusercontent.com/mapletale/dj/HEAD/inst
 
 It takes the ready package for your system from [Releases](https://github.com/mapletale/dj/releases). If there is none, it installs the libraries it needs and builds the program on the spot in a few minutes. Run it again to update.
 
-To start: "Dornix Jukebox" in the menu of programs, or `dornix-jukebox` in the terminal. To leave: `Ctrl+Q`. To remove: `sudo apt remove dornix-jukebox`.
+To start: "Dornix Jukebox" in the menu of programs, or `dj` (the full name `dornix-jukebox` works too) in the terminal. To leave: `Ctrl+Q`. To remove: `sudo apt remove dornix-jukebox`.
 
 ## Controls
 
@@ -41,13 +41,16 @@ To start: "Dornix Jukebox" in the menu of programs, or `dornix-jukebox` in the t
 | Pause | space, or click the label of the record |
 | Volume | ↑ ↓, and the wheel while a record plays |
 | Settings | the lock at the bottom right, or F2 |
+| Refresh the shelf | the button in the settings, or F5 |
 | Leave | Ctrl+Q, on a Mac ⌘Q |
 
 The jukebox speaks English or Russian, whichever fits your system.
 
 ## Music
 
-A folder with files becomes a record, and single files in the main folder become 45s. Album images with a CUE sheet are split into songs. The cover comes from a picture in the folder or from the file itself, and without one the jukebox draws a sleeve of its own. New music appears by itself, there is no need to restart the program.
+A folder with files becomes a record, and single files in the main folder become 45s. Album images with a CUE sheet are split into songs. The cover comes from a picture in the folder or from the file itself, and without one the jukebox draws a sleeve of its own. New music appears by itself within seconds, and on network drives every 15 minutes or when you press F5.
+
+**[How to arrange your music in folders](docs/music.md)**, so that names, the order of songs and covers come out right.
 
 Formats: FLAC, ALAC, APE, WavPack, TTA, TAK, WAV, AIFF, DSD (DSF, DFF), Shorten, WMA Lossless, MP3, AAC/M4A, Ogg Vorbis, Opus, WMA, Musepack, AC3, DTS, TrueHD, Speex and everything else FFmpeg can read. Files with copy protection (DRM) do not play.
 
@@ -127,7 +130,7 @@ The download page is `docs/index.html`. GitHub Pages shows it: Settings, Pages, 
 One program plays three parts, each in a process of its own.
 
 - **The jukebox**: the window, the animation and the sound. libmpv reads and plays the music in its own threads, so the picture cannot make the sound stutter. The mechanical sounds are synthesised and take a separate path.
-- **The librarian** (`--librarian`, two processes): reads tags and covers. A damaged file can only bring down the librarian, which then starts again and goes around that file.
+- **The librarian** (`--librarian`, two processes): reads tags and covers. A damaged file can only bring down the librarian, which then starts again and goes around that file. Later it tries the file once more, because a sleeping drive may have been to blame.
 - **The guard** (`--guard`): if the jukebox crashes or freezes for half a minute, it starts it again, and the record goes on from the same place. If you close the window on purpose, the guard leaves with it.
 
 | Folder | What is inside |
