@@ -3,11 +3,11 @@
 #include "layout.h"
 #include "tween.h"
 
-// The service door: the folder with music and two switches.
+// The service door: the folder with music, a fresh look into it and two switches.
 class ServicePanel
 {
 public:
-    enum Part { Nothing, Pick, Sounds, Endless };
+    enum Part { Nothing, Pick, Rescan, Sounds, Endless };
 
     void resize(const Layout &L, double dpr);
     void setFolder(const QString &path);
@@ -32,8 +32,8 @@ private:
     double m_dpr = 1;
     bool m_open = false, m_pressed = false;
     QString m_folder, m_quit;
-    QRectF m_box, m_pick, m_switches[2], m_rows[2];
+    QRectF m_box, m_buttons[2], m_switches[2], m_rows[2];
     Glide m_on[2];
     Part m_hover = Nothing, m_focus = Nothing;
-    Sprite m_base, m_button, m_buttonHot, m_buttonDown, m_off, m_lit, m_knob;
+    Sprite m_base, m_button[2], m_buttonHot[2], m_buttonDown[2], m_off, m_lit, m_knob;
 };

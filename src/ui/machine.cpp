@@ -106,6 +106,8 @@ Machine::Machine(const QString &home, QWindow *window, QObject *parent)
     connect(&m_librarian, &LibrarianClient::albumsReady, this, &Machine::gotAlbums);
     connect(&m_librarian, &LibrarianClient::unreachable, this, [this] {
         m_shelf = Shelf::Gone;
+        if (std::exchange(m_asked, false))
+            notice(words().goneHint, words().gone);
         refreshStrip();
     });
 
@@ -731,6 +733,8 @@ void Machine::stop(std::function<void()> then)
             ++m_discJob;
             m_disc = {};
             setMode(Mode::Browse);
+            if (m_pending) // came while the record was on its way
+                setAlbums(*std::exchange(m_pending, std::nullopt));
             refreshStrip();
             m_stripIn.to(1, now(), 240);
             if (then)
@@ -770,11 +774,13 @@ void Machine::gotAlbums(const QList<Album> &albums, bool finished, int left)
     const auto &shown = m_pending ? *m_pending : m_rack.albums();
     if (albums != shown) {
         if (m_mode == Mode::Browse)
-            setAlbums(albums);
+            setAlbums(albums); // m_pending is always empty here
         else
             m_pending = albums;
     }
     m_dialKey.clear();
+    if (finished && std::exchange(m_asked, false))
+        albums.isEmpty() ? notice(words().nothingHint, words().nothing) : notice(words().records.arg(albums.size()), words().refreshed);
     refreshStrip();
 
     if (m_resume && !albums.isEmpty()) { // crashed in the middle of a song: put the needle back where it was
@@ -861,6 +867,10 @@ void Machine::usePanel(ServicePanel::Part part)
         emit folderDialogRequested(m_settings.root);
         return;
     }
+    if (part == ServicePanel::Rescan) {
+        lookAgain();
+        return;
+    }
     if (part == ServicePanel::Nothing)
         return;
     bool &value = part == ServicePanel::Sounds ? m_settings.sounds : m_settings.endless;
@@ -868,6 +878,19 @@ void Machine::usePanel(ServicePanel::Part part)
     m_settings.saveSoon();
     m_panel.setSwitches(m_settings.sounds, m_settings.endless, now());
     say(Sounds::Key);
+}
+
+// New music is noticed without this, but not on every network drive.
+void Machine::lookAgain()
+{
+    if (m_settings.root.isEmpty()) {
+        emit folderDialogRequested({});
+        return;
+    }
+    openPanel(false);
+    m_asked = true;
+    notice({}, words().looking + u'…');
+    m_librarian.rescan();
 }
 
 // Typing a name flips straight to it, whichever keyboard layout is on.
@@ -915,6 +938,11 @@ void Machine::keyPress(QKeyEvent *e)
         return;
     }
     const bool browse = m_mode == Mode::Browse, repeat = e->isAutoRepeat();
+    if ((e->key() == Qt::Key_F5 || e->key() == Qt::Key_Refresh) && !mods) {
+        if (!repeat)
+            lookAgain();
+        return;
+    }
     if (m_panel.isOpen()) {
         switch (e->key()) {
         case Qt::Key_F2: case Qt::Key_Escape: openPanel(false); break;

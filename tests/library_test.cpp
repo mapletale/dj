@@ -1,6 +1,7 @@
 // How folders full of files become records.
 
 #include "../src/library/cue.h"
+#include "../src/library/paths.h"
 #include "../src/library/shelver.h"
 #include "../src/library/text.h"
 #include "../src/system/settings.h"
@@ -144,6 +145,20 @@ private slots:
             QCOMPARE(a.artist, u"Queen"_s);
             QVERIFY(a.image.endsWith(u"cover.jpg"));
         }
+    }
+
+    // Names from old disks are not valid UTF-8 and still have to lead to the file.
+    void foreignNames()
+    {
+        const QByteArray old("\xcf\xe5\xf1\xed\xff.mp3"), plain("Песня.mp3");
+        QCOMPARE(nameFromBytes(plain), QString::fromUtf8(plain));
+        QCOMPARE(nativePath(nameFromBytes(plain)), plain);
+        QCOMPARE(readableName(nameFromBytes(old)), u"Песня.mp3"_s);
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
+        QCOMPARE(nativePath(u"/музыка/"_s + nameFromBytes(old)), "/музыка/" + old);
+#endif
+        const auto r = buildAlbums({folder(u"x"_s, {file(u"x/"_s + nameFromBytes(old))})}, kRoot);
+        QCOMPARE(titles(r.value(0)), (QStringList{u"Песня"_s}));
     }
 
     void settingsSurvive()
