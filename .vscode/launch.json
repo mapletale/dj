@@ -1,10 +1,10 @@
 {
-  // F5 собирает программу и запускает её под отладчиком. --no-guard отключает сторожа,
-  // чтобы падение поймал отладчик, а не перезапуск.
+  // F5 builds the program and starts it under the debugger. --no-guard leaves out the guard,
+  // so that a crash is caught by the debugger and not by a restart.
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Автомат в окне",
+      "name": "Jukebox in a window",
       "type": "cppdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -25,7 +25,7 @@
       "windows": { "MIMode": "gdb", "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe" }
     },
     {
-      "name": "Автомат на весь экран",
+      "name": "Jukebox in full screen",
       "type": "cppdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",

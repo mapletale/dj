@@ -10,20 +10,20 @@
     },
     {
       "name": "debug",
-      "displayName": "Отладка",
+      "displayName": "Debug",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "release",
-      "displayName": "Готовая программа",
+      "displayName": "Release",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
   "buildPresets": [
-    { "name": "debug", "displayName": "Отладка", "configurePreset": "debug" },
-    { "name": "release", "displayName": "Готовая программа", "configurePreset": "release" }
+    { "name": "debug", "displayName": "Debug", "configurePreset": "debug" },
+    { "name": "release", "displayName": "Release", "configurePreset": "release" }
   ],
   "testPresets": [
     { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
