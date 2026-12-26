@@ -22,7 +22,7 @@ system=${ID:-unknown}${VERSION_ID:-}
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 if ! command -v apt-get > /dev/null || ! command -v dpkg > /dev/null; then
-  say "Здесь нет apt. Как собрать программу на других системах, написано в $home#readme"
+  say "There is no apt here. For other systems see $home#install"
   exit 1
 fi
 
@@ -33,7 +33,7 @@ as_root() {
   elif command -v sudo > /dev/null && sudo -v; then
     sudo bash -c "$1"
   else
-    say "Введите пароль администратора (root)"
+    say "Enter the password of the administrator (root)"
     su - root -c "$1"
   fi
 }
@@ -45,10 +45,10 @@ package=$work/dornix-jukebox.deb
 
 if [ "$(dpkg --print-architecture)" = amd64 ] &&
    wget -q -O "$package" "$home/releases/latest/download/dornix-jukebox-$system.deb"; then
-  say "Устанавливаю готовый пакет для ${PRETTY_NAME:-$system}"
+  say "Installing the ready package for ${PRETTY_NAME:-$system}"
   as_root "apt-get update; apt-get install -y --reinstall '$package'"
 else
-  say "Готового пакета для ${PRETTY_NAME:-$system} нет, собираю на месте. Это займёт несколько минут"
+  say "There is no ready package for ${PRETTY_NAME:-$system}, building it here. This takes a few minutes"
   as_root "apt-get update; apt-get install -y --no-install-recommends ca-certificates wget \
     g++ cmake ninja-build pkg-config dpkg-dev file qt6-base-dev libqt6opengl6-dev \
     qt6-image-formats-plugins qt6-wayland libmpv-dev libavformat-dev libavcodec-dev"
@@ -75,4 +75,4 @@ else
   cd /
 fi
 
-say "Готово. Откройте «Dornix Jukebox» в меню программ или наберите dornix-jukebox. Выход: Ctrl+Q"
+say "Done. Open Dornix Jukebox in the menu of programs or type dornix-jukebox. To leave: Ctrl+Q"

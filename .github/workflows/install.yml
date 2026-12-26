@@ -1,4 +1,4 @@
-name: Команда из README
+name: Command from the README
 
 # Runs the command from the README, word for word, as an ordinary user of a clean system
 # who has broken tools of their own. Called after a release, it takes the package from there.
