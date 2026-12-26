@@ -1,38 +1,76 @@
 # Dornix Jukebox
 
-Музыкальный автомат в духе пятидесятых для вашей собственной музыки. На весь экран, с одной кнопкой. Windows, Linux и macOS, C++20, Qt 6 и libmpv.
+A fifties jukebox for the music you own. It fills the whole screen and has a single button. Windows, Linux and macOS, written in C++20 with Qt 6 and libmpv.
 
-![Полка с пластинками](docs/shelf.jpg)
-![Пластинка играет](docs/playing.jpg)
+![Records on the shelf](docs/shelf-en.jpg)
+![A record is playing](docs/playing-en.jpg)
 
-## Установить
+## Install
 
-Готовые программы лежат на странице [Releases](https://github.com/mapletale/dj/releases):
+The **[download page](https://mapletale.github.io/dj/)** picks the right file for your system. The same files are on the [Releases](https://github.com/mapletale/dj/releases) page:
 
-| Система | Файл |
+| System | File |
 | --- | --- |
-| Windows 10 и 11 | `dornix-jukebox-windows.exe`, установщик, права администратора не нужны |
-| Mac с процессором Apple, macOS 15 и новее | `dornix-jukebox-macos-arm64.dmg`, перетащить в «Программы» |
-| Debian 12 и 13, Ubuntu 24.04 и 26.04 | `dornix-jukebox-<система>.deb` |
-| Другие Linux на x86-64 | `dornix-jukebox-linux-x86_64.AppImage`, разрешить запуск в свойствах файла и открыть |
+| Windows 10 and 11 | `dornix-jukebox-windows.exe`, an installer, no administrator rights needed |
+| Mac with Apple silicon, macOS 15 or later | `dornix-jukebox-macos-arm64.dmg`, drag the program to Applications |
+| Debian 12 and 13, Ubuntu 24.04 and 26.04 | `dornix-jukebox-<system>.deb` |
+| Other Linux on x86-64 | `dornix-jukebox-linux-x86_64.AppImage`, allow it to run in its properties and open it |
 
-У программы нет платной подписи издателя. При первом запуске Windows покажет синее окно («Подробнее», «Выполнить в любом случае»), а macOS попросит разрешение в «Системных настройках», раздел «Конфиденциальность и безопасность», кнопка «Всё равно открыть».
+The program has no paid publisher signature. The first time you open it, Windows shows a blue window ("More info", then "Run anyway"), and macOS asks for permission in System Settings, Privacy & Security ("Open Anyway").
 
-В Debian 12 и 13, Ubuntu 24.04 и 26.04 можно и одной командой в терминале:
+On Debian 12 and 13, Ubuntu 24.04 and 26.04 one command in the terminal does it too:
 
 ```sh
 bash -c "$(wget -nv -O- https://raw.githubusercontent.com/mapletale/dj/HEAD/install.sh)"
 ```
 
-Она берёт готовый пакет для вашей системы со страницы [Releases](https://github.com/mapletale/dj/releases), а если его там нет, ставит нужные библиотеки и собирает программу на месте за несколько минут. Повторный запуск обновляет программу.
+It takes the ready package for your system from [Releases](https://github.com/mapletale/dj/releases). If there is none, it installs the libraries it needs and builds the program on the spot in a few minutes. Run it again to update.
 
-Запуск: «Dornix Jukebox» в меню программ или `dornix-jukebox` в терминале. Выход: `Ctrl+Q`. Удаление: `sudo apt remove dornix-jukebox`.
+To start: "Dornix Jukebox" in the menu of programs, or `dj` (the full name `dornix-jukebox` works too) in the terminal. To leave: `Ctrl+Q`. To remove: `sudo apt remove dornix-jukebox`.
 
-## Собрать и запустить
+## Controls
+
+| What | How |
+| --- | --- |
+| Flip through the records | mouse wheel, arrow keys, dragging, the scale at the bottom |
+| Find an artist | start typing the name, in any keyboard layout |
+| Play a record | click it or press Enter |
+| Stop and go back | the Stop button or Esc |
+| Another song | click it in the list or right on the groove of the record, ← → |
+| Seek | click the scale |
+| Pause | space, or click the label of the record |
+| Volume | ↑ ↓, and the wheel while a record plays |
+| Settings | the lock at the bottom right, or F2 |
+| Refresh the shelf | the button in the settings, or F5 |
+| Leave | Ctrl+Q, on a Mac ⌘Q |
+
+The jukebox speaks English or Russian, whichever fits your system.
+
+## Music
+
+A folder with files becomes a record, and single files in the main folder become 45s. Album images with a CUE sheet are split into songs. The cover comes from a picture in the folder or from the file itself, and without one the jukebox draws a sleeve of its own. New music appears by itself within seconds, and on network drives every 15 minutes or when you press F5.
+
+**[How to arrange your music in folders](docs/music.md)**, so that names, the order of songs and covers come out right.
+
+Formats: FLAC, ALAC, APE, WavPack, TTA, TAK, WAV, AIFF, DSD (DSF, DFF), Shorten, WMA Lossless, MP3, AAC/M4A, Ogg Vorbis, Opus, WMA, Musepack, AC3, DTS, TrueHD, Speex and everything else FFmpeg can read. Files with copy protection (DRM) do not play.
+
+The songs of a record follow each other without gaps or clicks. Sound is opened at the native sample rate of the file.
+
+### Straight to the DAC
+
+Put a file named `mpv.conf` into the folder of the program, and the sound engine will read it. For example:
+
+```
+audio-exclusive=yes
+```
+
+The folder of the program is `~/.local/share/Dornix Jukebox Qt` on Linux, `%APPDATA%\Dornix Jukebox Qt` on Windows and `~/Library/Application Support/Dornix Jukebox Qt` on a Mac. It is better to turn off the mechanical sounds in the settings then, because the music holds the device. The same folder has `settings.json`, the catalogue, the covers and the log `jukebox.log`.
+
+## Build and run
 
 ### Linux
 
-Debian 12 и 13, Ubuntu 24.04 и 26.04:
+Debian 12 and 13, Ubuntu 24.04 and 26.04:
 
 ```sh
 sudo apt install build-essential gdb cmake ninja-build pkg-config \
@@ -40,20 +78,20 @@ sudo apt install build-essential gdb cmake ninja-build pkg-config \
   libmpv-dev libavformat-dev libavcodec-dev
 ```
 
-Fedora: `sudo dnf install gcc-c++ gdb cmake ninja-build pkgconf qt6-qtbase-devel qt6-qtimageformats qt6-qtwayland mpv-devel ffmpeg-devel` (`ffmpeg-devel` и полный набор кодеков лежат в RPM Fusion).
+Fedora: `sudo dnf install gcc-c++ gdb cmake ninja-build pkgconf qt6-qtbase-devel qt6-qtimageformats qt6-qtwayland mpv-devel ffmpeg-devel` (`ffmpeg-devel` and the full set of codecs are in RPM Fusion).
 
 Arch: `sudo pacman -S --needed base-devel gdb cmake ninja qt6-base qt6-imageformats qt6-wayland mpv ffmpeg`.
 
 ### Windows
 
-1. Установите [MSYS2](https://www.msys2.org) в папку `C:\msys64`.
-2. Откройте «MSYS2 UCRT64» и выполните:
+1. Install [MSYS2](https://www.msys2.org) into `C:\msys64`.
+2. Open "MSYS2 UCRT64" and run:
 
    ```sh
    pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,gdb,cmake,ninja,pkgconf,qt6-base,qt6-imageformats,mpv,ffmpeg}
    ```
 
-3. Добавьте `C:\msys64\ucrt64\bin` в начало переменной среды `Path` и перезапустите VS Code.
+3. Add `C:\msys64\ucrt64\bin` to the beginning of the `Path` environment variable and restart VS Code.
 
 ### macOS
 
@@ -62,97 +100,61 @@ xcode-select --install
 brew install cmake ninja pkgconf qt mpv ffmpeg
 ```
 
-### Дальше одинаково
+### Then the same everywhere
 
-**В VS Code.** Откройте папку проекта и согласитесь установить рекомендованные расширения (CMake Tools и C/C++). Внизу выберите набор «Отладка» и цель `dornix-jukebox`. Сборка: `Ctrl+Shift+B`. Запуск под отладчиком: `F5`, автомат откроется в обычном окне.
+**In VS Code.** Open the folder of the project and agree to install the recommended extensions (CMake Tools and C/C++). At the bottom choose the preset "Debug" and the target `dornix-jukebox`. Build: `Ctrl+Shift+B`. Run under the debugger: `F5`, and the jukebox opens in an ordinary window.
 
-**В терминале.**
+**In the terminal.**
 
 ```sh
 cmake --preset release
 cmake --build --preset release
-./build/release/dornix-jukebox      # на Mac: open "build/release/Dornix Jukebox.app"
+./build/release/dornix-jukebox      # on a Mac: open "build/release/Dornix Jukebox.app"
 ```
 
-Пакет для Debian и Ubuntu: `cd build/release && cpack`, затем `sudo apt install ./dornix-jukebox_*.deb`. Пакет подходит только к тому выпуску системы, на котором собран, потому что в каждом своя версия FFmpeg. Выпуск указан в имени файла.
+A package for Debian and Ubuntu: `cd build/release && cpack`, then `sudo apt install ./dornix-jukebox_*.deb`. It fits only the release of the system it was built on, because each has its own version of FFmpeg. The name of the file says which one.
 
-Готовый пакет для каждого из четырёх выпусков при автосборке ставится на чистую систему, запускается и играет пластинку. Mint 22 основан на Ubuntu 24.04, и ему должен подойти её пакет, но на самом Mint это не проверялось. Для Debian 11 и старше пакета нет.
+The automatic build installs the package for each of the four releases on a clean system, starts it and plays a record. Mint 22 is based on Ubuntu 24.04 and should take its package, but this has not been tried on Mint itself. There is no package for Debian 11 and older.
 
-### Новый выпуск
+### A new release
 
-1. Поменяйте версию в `CMakeLists.txt`, эта же строка попадёт в установщик и в имя метки.
-2. На вкладке Actions откройте «Сборка», нажмите Run workflow и отметьте «Опубликовать выпуск». Или создайте метку с этой версией, например `v2.0.1`.
+1. Change the version in `CMakeLists.txt`. The installer and the tag take it from there.
+2. On the Actions tab open "Build", press Run workflow and tick "Publish a release". Or create a tag with this version, such as `v2.0.1`.
 
-Сборка установит и запустит каждый пакет на чистой системе и только потом положит их в Releases. Имена файлов от версии не зависят, поэтому ссылки на странице загрузки менять не нужно. Файл для Mac может появиться позже остальных.
+The build installs and starts every package on a clean system, and only then puts them on the Releases page. The names of the files do not depend on the version, so the links on the download page stay the same. The file for the Mac may appear later than the others.
 
-Страница загрузки лежит в `docs/index.html`. Её показывает GitHub Pages: Settings, Pages, Deploy from a branch, папка `/docs`.
+The download page is `docs/index.html`. GitHub Pages shows it: Settings, Pages, Deploy from a branch, folder `/docs`.
 
-## Управление
+## How it works
 
-| Что сделать | Как |
+One program plays three parts, each in a process of its own.
+
+- **The jukebox**: the window, the animation and the sound. libmpv reads and plays the music in its own threads, so the picture cannot make the sound stutter. The mechanical sounds are synthesised and take a separate path.
+- **The librarian** (`--librarian`, two processes): reads tags and covers. A damaged file can only bring down the librarian, which then starts again and goes around that file. Later it tries the file once more, because a sleeping drive may have been to blame.
+- **The guard** (`--guard`): if the jukebox crashes or freezes for half a minute, it starts it again, and the record goes on from the same place. If you close the window on purpose, the guard leaves with it.
+
+| Folder | What is inside |
 | --- | --- |
-| Листать пластинки | колесо мыши, стрелки, перетаскивание, шкала внизу |
-| Найти исполнителя | начните печатать имя, раскладка не важна |
-| Поставить пластинку | щёлкнуть по ней или Enter |
-| Остановить и вернуться | кнопка «Стоп» или Esc |
-| Другая песня | щёлкнуть по списку или прямо по дорожке на пластинке, ← → |
-| Перемотать | щёлкнуть по шкале |
-| Пауза | пробел или щелчок по этикетке |
-| Громкость | ↑ ↓, во время игры ещё и колесо |
-| Настройки | замок справа внизу или F2 |
-| Обновить полку | кнопка в настройках или F5 |
-| Выйти | Ctrl+Q, на Mac ⌘Q |
+| `src/audio` | the player (`player`) and the mechanical sounds (`sounds`) |
+| `src/library` | from folders to records: tags, CUE sheets, covers, the librarian |
+| `src/system` | settings, log, guard, media keys, keeping the computer awake |
+| `src/ui` | the jukebox: `machine` is in charge, the other files draw their parts |
+| `tests` | checks that need no screen and no speakers |
 
-## Музыка
+Everything is drawn by code for the exact size of the screen, no picture is stretched. The graphics card does the drawing, or the processor when there is no card or its driver is faulty.
 
-Одна папка с файлами становится одной пластинкой, отдельные файлы в корне становятся синглами на 45 оборотов. Образы альбомов с CUE делятся на песни. Обложка берётся из картинки в папке или из самого файла, а если её нет, автомат рисует конверт сам. Новую музыку программа находит сама за несколько секунд, а на сетевых дисках раз в 15 минут или по F5.
+## Tests
 
-**[Как разложить музыку по папкам](docs/music.md)**, чтобы имена, порядок песен и обложки были верными.
-
-Форматы: FLAC, ALAC, APE, WavPack, TTA, TAK, WAV, AIFF, DSD (DSF, DFF), Shorten, WMA Lossless, MP3, AAC/M4A, Ogg Vorbis, Opus, WMA, Musepack, AC3, DTS, TrueHD, Speex и всё остальное, что умеет FFmpeg. Файлы с защитой от копирования (DRM) не играют.
-
-Песни одной пластинки идут без пауз и щелчков между ними. Звук открывается в родной частоте файла.
-
-### Прямой вывод на ЦАП
-
-Положите файл `mpv.conf` в папку программы, и его прочитает звуковой движок. Например:
-
-```
-audio-exclusive=yes
-```
-
-Папка программы: `~/.local/share/Dornix Jukebox Qt` в Linux, `%APPDATA%\Dornix Jukebox Qt` в Windows, `~/Library/Application Support/Dornix Jukebox Qt` на Mac. Звуки механизма при этом лучше выключить в настройках, потому что устройство занято музыкой. Там же лежат `settings.json`, каталог, обложки и журнал `jukebox.log`.
-
-## Как это устроено
-
-Одна программа играет три роли, каждая в своём процессе.
-
-- **Автомат**: окно, анимация и звук. Музыку читает и играет libmpv в собственных потоках, поэтому картинка не может заставить звук заикаться. Звуки механизма синтезируются и идут отдельно.
-- **Библиотекарь** (`--librarian`, два процесса): читает теги и обложки. Битый файл может уронить только его, тогда он запускается снова и обходит этот файл, а позже пробует его ещё раз, потому что виноват мог быть уснувший диск.
-- **Сторож** (`--guard`): если автомат упал или завис на полминуты, запускает его снова, и пластинка продолжает с того же места. Если окно закрыли нарочно, сторож уходит вместе с ним.
-
-| Папка | Что внутри |
-| --- | --- |
-| `src/audio` | проигрыватель (`player`) и звуки механизма (`sounds`) |
-| `src/library` | из папок в пластинки: теги, CUE, обложки, библиотекарь |
-| `src/system` | настройки, журнал, сторож, медиаклавиши и запрет сна |
-| `src/ui` | автомат: `machine` управляет, остальные файлы рисуют свои части |
-| `tests` | проверки без экрана и колонок |
-
-Всё нарисовано кодом под точный размер экрана, растянутых картинок нет. Рисует видеокарта, а если её нет или драйвер неисправен, то процессор.
-
-## Проверки
-
-`ctest --preset debug` или `Ctrl+Shift+P`, «Run Test Task». `machine-test` управляет настоящим автоматом мышью и клавишами на экранах разной формы. Посмотреть, что он видит:
+`ctest --preset debug`, or `Ctrl+Shift+P` and "Run Test Task". `machine-test` drives the real jukebox with mouse and keys on screens of many shapes. To see what it sees:
 
 ```sh
 JUKEBOX_PICTURES=/tmp/pictures JUKEBOX_SIZES=all ./build/debug/machine-test
 ```
 
-Переменные для отладки: `JUKEBOX_SIZE=1280x720` открывает обычное окно, `JUKEBOX_VERBOSE=1` выводит журнал в терминал, `JUKEBOX_RENDER=raster` или `gl` выбирает способ рисования, `JUKEBOX_HOME=/путь` даёт отдельную папку настроек.
+Variables for debugging: `JUKEBOX_SIZE=1280x720` opens an ordinary window, `JUKEBOX_VERBOSE=1` prints the log to the terminal, `JUKEBOX_RENDER=raster` or `gl` chooses how to draw, `JUKEBOX_HOME=/path` gives a separate folder for the settings.
 
-Программа не выходит в интернет и ничего никуда не отправляет.
+The program does not go online and sends nothing anywhere.
 
-## Лицензия
+## Licence
 
-GNU General Public License версии 3 или любой более новой, текст в файле `LICENSE`. Чужие компоненты и их лицензии перечислены в `THIRD-PARTY.txt`, а библиотеки внутри готовых пакетов и адреса их исходников в `LIBRARIES.txt` рядом с программой.
+GNU General Public License, version 3 or any later one, see `LICENSE`. Third-party components and their licences are listed in `THIRD-PARTY.txt`. The libraries inside the ready packages, with the addresses of their sources, are listed in `LIBRARIES.txt` beside the program.

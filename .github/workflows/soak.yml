@@ -1,5 +1,5 @@
 # The program plays for five hours. Runs by hand, and when this test itself is changed.
-name: Долгий прогон
+name: Long run
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   soak:
-    name: Пять часов (${{ matrix.speed }}x)
+    name: Five hours (${{ matrix.speed }}x)
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:

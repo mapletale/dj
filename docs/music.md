@@ -1,54 +1,54 @@
-# Как разложить музыку по папкам
+# How to arrange your music in folders
 
-Главное правило: **одна папка с песнями — это одна пластинка**. Выберите в настройках (замок справа внизу или F2) общую папку, внутри которой лежат папки альбомов.
+The main rule: **one folder with songs is one record**. In the settings (the lock at the bottom right, or F2) choose the main folder that holds the folders of your albums.
 
 ```
-Музыка/                              ← эту папку выбираем в настройках
-├── Кино/
-│   ├── 1988 - Группа крови/
-│   │   ├── 01 - Группа крови.flac
-│   │   ├── 02 - Закрой за мной дверь.flac
+Music/                               ← choose this folder in the settings
+├── Queen/
+│   ├── 1975 - A Night at the Opera/
+│   │   ├── 01 - Death on Two Legs.flac
+│   │   ├── 02 - Lazing on a Sunday Afternoon.flac
 │   │   └── cover.jpg
-│   └── 1989 - Звезда по имени Солнце/
+│   └── 1977 - News of the World/
 │       └── …
 ├── Pink Floyd - 1973 - The Dark Side of the Moon/
 │   └── …
-└── Лада - Твист.mp3                 ← отдельный файл станет синглом на 45 оборотов
+└── Chubby Checker - The Twist.mp3   ← a single file becomes a 45
 ```
 
-Вложенность может быть любой, например `Рок/Русский/Кино/1988 - Группа крови`.
+Folders can be nested as deep as you like, for example `Rock/British/Queen/1975 - A Night at the Opera`.
 
-## Откуда берутся названия
+## Where the names come from
 
-Сначала автомат смотрит на теги внутри файлов: альбом, исполнитель, исполнитель альбома, год, номер песни. Если теги заполнены, папки и файлы могут называться как угодно.
+First the jukebox looks at the tags inside the files: album, artist, album artist, year, track number. If the tags are filled in, folders and files can have any names.
 
-Если тегов нет, помогают имена. Подойдёт любой из этих видов:
+Without tags the names help. Any of these will do:
 
-| Папка альбома | Что будет на пластинке |
+| Folder of the album | What the record says |
 | --- | --- |
-| `Кино/1988 - Группа крови` | Кино, «Группа крови», 1988 |
-| `Кино - 1988 - Группа крови` | то же самое |
-| `Кино - Группа крови (1988) [FLAC]` | то же самое, пометка в квадратных скобках не видна |
+| `Queen/1975 - A Night at the Opera` | Queen, "A Night at the Opera", 1975 |
+| `Queen - 1975 - A Night at the Opera` | the same |
+| `Queen - A Night at the Opera (1975) [FLAC]` | the same, the note in square brackets is not shown |
 
-Песни идут по номерам из тегов, а если номеров нет или они повторяются, то по именам файлов. Поэтому начинайте имена с номера: `01 - Группа крови.flac`. Сам номер на пластинке не пишется.
+Songs follow the track numbers in the tags. If there are none, or they repeat, songs follow the names of the files. So start the names with a number: `01 - Death on Two Legs.flac`. The number itself is not written on the record.
 
-## Обложка
+## Cover
 
-Положите картинку в папку альбома и назовите её `cover`, `front`, `folder` или `обложка` (JPG, PNG, WebP, BMP, GIF). Если картинка в папке одна, имя почти всегда не важно. Подойдёт и вложенная папка `Covers`, `Scans`, `Artwork` или `Сканы`. Если картинки нет, берётся обложка из самого файла, а если нет и её, автомат рисует конверт сам.
+Put a picture into the folder of the album and name it `cover`, `front` or `folder` (JPG, PNG, WebP, BMP, GIF). If it is the only picture there, its name hardly ever matters. A folder inside named `Covers`, `Scans` or `Artwork` works too. If there is no picture, the cover comes from the music file, and if that has none either, the jukebox draws a sleeve of its own.
 
-## Особые случаи
+## Special cases
 
-- **Альбом на нескольких дисках.** Сделайте внутри папки альбома `CD1`, `CD2` (или `Disc 1`, `Диск 1`). Каждый диск станет своей пластинкой: «Live · 1», «Live · 2». Общую обложку положите рядом с ними, в папку альбома. Если тегов нет, назовите папку альбома с исполнителем: `Queen - Live`.
-- **Сборник.** Положите все песни в одну папку. Если исполнители в тегах разные, на пластинке будет «Разные исполнители», а названием станет альбом из тегов или имя папки.
-- **Один большой файл и CUE.** Положите `.cue` рядом с файлом, и пластинка разделится на песни.
-- **Много альбомов в одной папке вперемешку.** Они разойдутся по разным пластинкам, если у каждой песни в тегах указан альбом и в каждом альбоме хотя бы три песни. Надёжнее всё-таки разложить их по папкам.
-- **Файлы прямо в выбранной папке.** Песни с одинаковым альбомом в тегах соберутся в одну пластинку, остальные станут синглами.
+- **An album on several discs.** Make `CD1`, `CD2` (or `Disc 1`, `Disc 2`) inside the folder of the album. Each disc becomes a record of its own: "Live · 1", "Live · 2". Put the shared cover next to them, in the folder of the album. If there are no tags, name the folder of the album with the artist: `Queen - Live`.
+- **A compilation.** Put all the songs into one folder. If the tags name different artists, the record says "Various artists", and its title is the album from the tags or the name of the folder.
+- **One big file and a CUE sheet.** Put the `.cue` next to the file, and the record is split into songs.
+- **Many albums mixed in one folder.** They become separate records if every song has an album in its tags and every album has at least three songs. Separate folders are still the safer way.
+- **Files right in the chosen folder.** Songs with the same album in their tags come together as one record, the others become singles.
 
-На полке пластинки стоят по алфавиту исполнителей (артикли The и A не считаются), у одного исполнителя по годам.
+Records stand on the shelf in alphabetical order of artists (The and A at the beginning do not count), and by year within one artist.
 
-## Если что-то не так
+## If something looks wrong
 
-- **Новая пластинка не появилась.** Обычно она появляется сама через несколько секунд после копирования. На сетевых дисках это занимает до 15 минут. Чтобы не ждать, нажмите `F5` или «Обновить полку» в настройках.
-- **Вместо альбома несколько пластинок** или наоборот. Проверьте, что песни лежат в одной папке и альбом в тегах у них написан одинаково.
-- **Неверное имя или год.** Поправьте теги, например в [MusicBrainz Picard](https://picard.musicbrainz.org) или [Mp3tag](https://www.mp3tag.de/en/). Теги важнее имён папок.
-- **Файла нет на полке.** Файлы с защитой от копирования (DRM) не играют. Папки и файлы, имя которых начинается с точки, считаются скрытыми, кроме таких, как `...And Justice for All`.
+- **A new record has not appeared.** Usually it appears by itself a few seconds after you copy it. On network drives this takes up to 15 minutes. If you do not want to wait, press `F5` or "Refresh shelf" in the settings.
+- **Several records instead of one album**, or the other way round. Check that the songs are in one folder and that their tags spell the album the same way.
+- **A wrong name or year.** Correct the tags, for example in [MusicBrainz Picard](https://picard.musicbrainz.org) or [Mp3tag](https://www.mp3tag.de/en/). Tags count for more than the names of folders.
+- **A file is not on the shelf.** Files with copy protection (DRM) do not play. Folders and files whose names start with a dot count as hidden, except names like `...And Justice for All`.
