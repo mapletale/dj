@@ -75,4 +75,4 @@ else
   cd /
 fi
 
-say "Done. Open Dornix Jukebox in the menu of programs or type dornix-jukebox. To leave: Ctrl+Q"
+say "Done. Open Dornix Jukebox in the menu of programs or type dj. To leave: Ctrl+Q"

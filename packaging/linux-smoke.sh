@@ -24,7 +24,11 @@ if [[ ${1:-} = *.AppImage ]]; then
 else
   export DEBIAN_FRONTEND=noninteractive
   quietly apt-get update
-  [ $# = 0 ] || quietly apt-get install -y "$(realpath "$1")"
+  if [ $# != 0 ]; then
+    quietly apt-get install -y "$(realpath "$1")"
+    program=dj   # the short name leads to the same program
+    [ "$(readlink -f "$(command -v dj)")" = "$(command -v dornix-jukebox)" ] || { echo "No command dj"; exit 1; }
+  fi
   ldd "$(command -v dornix-jukebox)" | grep "not found" && exit 1
   quietly apt-get install -y xvfb xdotool
 fi

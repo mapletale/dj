@@ -26,7 +26,7 @@ bash -c "$(wget -nv -O- https://raw.githubusercontent.com/mapletale/dj/HEAD/inst
 
 It takes the ready package for your system from [Releases](https://github.com/mapletale/dj/releases). If there is none, it installs the libraries it needs and builds the program on the spot in a few minutes. Run it again to update.
 
-To start: "Dornix Jukebox" in the menu of programs, or `dornix-jukebox` in the terminal. To leave: `Ctrl+Q`. To remove: `sudo apt remove dornix-jukebox`.
+To start: "Dornix Jukebox" in the menu of programs, or `dj` (the full name `dornix-jukebox` works too) in the terminal. To leave: `Ctrl+Q`. To remove: `sudo apt remove dornix-jukebox`.
 
 ## Controls
 
